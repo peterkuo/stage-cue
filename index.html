@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en" data-cue="standby">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#181e1b" id="themeColor">
+  <meta name="description" content="Stage Cue — a full-screen green, amber, and red speech timer lamp for talks, presentations, and debates. Works 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Stage Cue">
+  <meta property="og:description" content="Full-screen high-contrast green, amber, and red cue light for talks, presentations, and debates. Custom thresholds, soft chime, screen lock, and Wake Lock.">
+  <title>Stage Cue</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body data-phase="idle" data-cue="standby" data-locked="false">
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorNotice">Something unexpected happened.</span>
+    <button id="errorReset" type="button" data-text="errorReset">Reset settings</button>
+  </div>
+
+  <main>
+    <header id="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appName">Stage Cue</strong>
+        <span class="ver-line" dir="ltr"><small id="version"></small> <small class="author-tag">by TaiOne</small></span>
+      </div>
+      <div class="top-actions">
+        <button id="fullscreenBtn" type="button" class="icon-btn" aria-label="Fullscreen" title="Fullscreen" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>
+          </svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="stage-face" aria-live="off">
+      <div class="signal-rail" aria-hidden="true">
+        <span class="lamp lamp-green" data-lamp="green">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/></svg>
+        </span>
+        <span class="lamp lamp-amber" data-lamp="amber">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 21 19H3z"/></svg>
+        </span>
+        <span class="lamp lamp-red" data-lamp="red">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        </span>
+      </div>
+
+      <div id="statusLabel" class="status-word" role="status" aria-live="polite" data-text="stateReady">READY</div>
+
+      <output id="display" class="readout" dir="ltr" aria-live="off">05:00</output>
+
+      <div class="progress-shell" aria-hidden="true">
+        <div class="progress-track">
+          <div id="zoneGreen" class="zone zone-green"></div>
+          <div id="zoneAmber" class="zone zone-amber"></div>
+          <div id="zoneRed" class="zone zone-red"></div>
+          <div id="progressMarker" class="progress-marker"></div>
+        </div>
+      </div>
+
+      <div class="meta-strip" dir="ltr">
+        <span id="thresholdSummary" class="meta-chip">5:00 · 1:00 · 0:00</span>
+        <span id="subReadout" class="meta-chip" hidden>00:00</span>
+        <span id="awakeIndicator" class="meta-badge" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span data-text="awakeOn">Awake</span>
+        </span>
+        <span id="soundIndicator" class="meta-badge" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span data-text="chimeOn">Chime</span>
+        </span>
+      </div>
+    </section>
+
+    <div id="dockArea" class="dock-wrap">
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+        <span id="toastText"></span>
+        <button id="undoBtn" type="button" class="toast-action" data-text="undo" hidden>Undo</button>
+      </div>
+
+      <nav id="controls" class="controls" aria-label="Timer controls">
+        <button id="toggleBtn" type="button" class="btn-primary">
+          <svg id="playIcon" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
+          <svg id="pauseIcon" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" hidden><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>
+          <span id="toggleLabel" data-text="start">Start</span>
+        </button>
+
+        <button id="resetBtn" type="button" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span data-text="reset">Reset</span>
+        </button>
+
+        <button id="lockBtn" type="button" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span data-text="lock">Lock</span>
+        </button>
+
+        <button id="settingsBtn" type="button" class="btn-secondary" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="17" r="2" fill="currentColor"/></svg>
+          <span data-text="settings">Thresholds</span>
+        </button>
+      </nav>
+
+      <button id="unlockBtn" type="button" class="unlock-pill" hidden aria-label="Hold to unlock">
+        <span class="unlock-fill" id="unlockFill" aria-hidden="true"></span>
+        <span class="unlock-content">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.4-2"/></svg>
+          <span id="unlockLabel" data-text="holdUnlock">Hold to unlock</span>
+        </span>
+      </button>
+    </div>
+  </main>
+
+  <dialog id="settingsDialog" aria-labelledby="settingsHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="settingsHeading" data-text="settingsTitle">Thresholds &amp; cues</h2>
+      <button id="closeSettings" type="button" class="dialog-close" aria-label="Close">×</button>
+    </form>
+
+    <div class="setting-block">
+      <h3 data-text="presets">Presets</h3>
+      <div class="preset-grid" id="presetGrid">
+        <button type="button" class="preset-chip" data-preset="60,15,0">1m</button>
+        <button type="button" class="preset-chip" data-preset="180,30,0">3m</button>
+        <button type="button" class="preset-chip" data-preset="300,60,0">5m</button>
+        <button type="button" class="preset-chip" data-preset="420,120,60">7m</button>
+        <button type="button" class="preset-chip" data-preset="600,120,0">10m</button>
+        <button type="button" class="preset-chip" data-preset="900,180,0">15m</button>
+        <button type="button" class="preset-chip" data-preset="1200,300,60">20m</button>
+        <button type="button" class="preset-chip" data-preset="1800,300,60">30m</button>
+      </div>
+      <p class="field-hint" data-text="presetHint">Quick presets also set balanced amber and red thresholds.</p>
+    </div>
+
+    <div class="setting-block">
+      <h3 data-text="customThresholds">Three-stage thresholds</h3>
+      <div class="threshold-rows">
+        <div class="threshold-row">
+          <label for="totalMin" class="dot-label"><span class="dot dot-green" aria-hidden="true"></span><span data-text="totalLabel">Total (Green)</span></label>
+          <div class="mmss-input" dir="ltr">
+            <input id="totalMin" type="number" min="0" max="180" step="1" inputmode="numeric" aria-label="Total minutes">
+            <span>:</span>
+            <input id="totalSec" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Total seconds">
+          </div>
+        </div>
+        <div class="threshold-row">
+          <label for="yellowMin" class="dot-label"><span class="dot dot-amber" aria-hidden="true"></span><span data-text="amberLabel">Amber remaining</span></label>
+          <div class="mmss-input" dir="ltr">
+            <input id="yellowMin" type="number" min="0" max="179" step="1" inputmode="numeric" aria-label="Amber minutes">
+            <span>:</span>
+            <input id="yellowSec" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Amber seconds">
+          </div>
+        </div>
+        <div class="threshold-row">
+          <label for="redMin" class="dot-label"><span class="dot dot-red" aria-hidden="true"></span><span data-text="redLabel">Red remaining</span></label>
+          <div class="mmss-input" dir="ltr">
+            <input id="redMin" type="number" min="0" max="179" step="1" inputmode="numeric" aria-label="Red minutes">
+            <span>:</span>
+            <input id="redSec" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Red seconds">
+          </div>
+        </div>
+      </div>
+      <p id="thresholdNotice" class="field-hint" role="status" data-text="thresholdHint">Minimum 10s total. Amber triggers below total; red triggers at or below amber (0:00 = time up).</p>
+    </div>
+
+    <div class="setting-block">
+      <h3 data-text="cueOptions">Alerts &amp; display</h3>
+      <label class="toggle-row" for="chimeToggle">
+        <span data-text="chimeOption">Gentle chime on amber &amp; red</span>
+        <input id="chimeToggle" type="checkbox">
+      </label>
+      <div class="inline-actions">
+        <button id="testChimeBtn" type="button" class="btn-outline" data-text="testChime">Test chime</button>
+      </div>
+      <p class="field-hint" data-text="chimeCaveat">Visual lights are primary. Phone silent mode, Do Not Disturb, or backgrounding can mute sound.</p>
+
+      <label class="toggle-row" for="wakeToggle">
+        <span data-text="wakeOption">Keep screen awake while running</span>
+        <input id="wakeToggle" type="checkbox">
+      </label>
+      <p id="wakeStatusText" class="field-hint" role="status"></p>
+
+      <label class="toggle-row" for="pulseToggle">
+        <span data-text="pulseOption">Gentle pulse during overtime</span>
+        <input id="pulseToggle" type="checkbox">
+      </label>
+
+      <label class="toggle-row" for="showElapsedToggle">
+        <span data-text="elapsedOption">Show elapsed time beside thresholds</span>
+        <input id="showElapsedToggle" type="checkbox">
+      </label>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="button" class="dialog-close" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-top">
+      <button id="shareBtn" type="button" class="share-btn" data-text="shareConfig">Share current timer setup</button>
+      <p id="shareStatus" class="field-hint" role="status" hidden></p>
+    </div>
+
+    <div class="help-prose">
+      <p data-text="helpIntro"></p>
+      <p data-text="helpThresholds"></p>
+      <p data-text="helpLock"></p>
+      <p data-text="helpWake"></p>
+      <p data-text="helpKeys"></p>
+      <p data-text="helpPrivacy"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="stage-cue.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <p data-text="multiInstance"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore more apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=stage-cue&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>

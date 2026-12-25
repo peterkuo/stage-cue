@@ -1,0 +1,3771 @@
+<!doctype html>
+<html lang="en" data-cue="standby">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#181e1b" id="themeColor">
+  <meta name="description" content="Stage Cue — a full-screen green, amber, and red speech timer lamp for talks, presentations, and debates. Works 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Stage Cue">
+  <meta property="og:description" content="Full-screen high-contrast green, amber, and red cue light for talks, presentations, and debates. Custom thresholds, soft chime, screen lock, and Wake Lock.">
+  <title>Stage Cue</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #181e1b;
+  --surface: #222925;
+  --ink: #f2f5f2;
+  --muted: #b6c2ba;
+  --accent: #3cb37c;
+  --line: rgba(255, 255, 255, 0.16);
+  --btn-bg: rgba(255, 255, 255, 0.11);
+  --btn-ink: #f2f5f2;
+  --primary-bg: #f2f5f2;
+  --primary-ink: #14221a;
+  --lamp-off: rgba(0, 0, 0, 0.28);
+  --lamp-on-green: #22a867;
+  --lamp-on-amber: #f2b40f;
+  --lamp-on-red: #df3a2e;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  --paper-bg: #f7f6f1;
+  --paper-ink: #1e2621;
+  --paper-muted: #4f5c54;
+  --paper-line: #d6d7ce;
+  --paper-accent: #185c3d;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", "Noto Sans", sans-serif;
+  line-height: 1.4;
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(24px, 4.5svh, 56px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 14px; }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 240ms ease, color 200ms ease;
+}
+
+body {
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(14px, env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+}
+
+/* State-driven full-bleed physical signal lamp palettes (all verified >= WCAG AA) */
+body[data-cue="standby"] {
+  --bg: #181e1b;
+  --surface: #222925;
+  --ink: #f2f5f2;
+  --muted: #b6c2ba;
+  --accent: #3cb37c;
+  --line: rgba(255, 255, 255, 0.16);
+  --btn-bg: rgba(255, 255, 255, 0.12);
+  --btn-ink: #f2f5f2;
+  --primary-bg: #f2f5f2;
+  --primary-ink: #14221a;
+}
+
+body[data-cue="green"] {
+  --bg: #0c5435;
+  --surface: #126943;
+  --ink: #f5fcf8;
+  --muted: #d2eee0;
+  --accent: #6ce3a9;
+  --line: rgba(255, 255, 255, 0.24);
+  --btn-bg: rgba(0, 0, 0, 0.24);
+  --btn-ink: #f5fcf8;
+  --primary-bg: #f5fcf8;
+  --primary-ink: #0a4028;
+}
+
+body[data-cue="amber"] {
+  --bg: #e0a008;
+  --surface: #efb115;
+  --ink: #1b1400;
+  --muted: #382800;
+  --accent: #1b1400;
+  --line: rgba(27, 20, 0, 0.24);
+  --btn-bg: rgba(27, 20, 0, 0.12);
+  --btn-ink: #1b1400;
+  --primary-bg: #1b1400;
+  --primary-ink: #f8d264;
+  --lamp-off: rgba(27, 20, 0, 0.18);
+}
+
+body[data-cue="red"],
+body[data-cue="overtime"] {
+  --bg: #a92017;
+  --surface: #bd281e;
+  --ink: #ffffff;
+  --muted: #ffdfdc;
+  --accent: #ffffff;
+  --line: rgba(255, 255, 255, 0.28);
+  --btn-bg: rgba(0, 0, 0, 0.26);
+  --btn-ink: #ffffff;
+  --primary-bg: #ffffff;
+  --primary-ink: #881710;
+}
+
+body[data-cue="overtime"][data-pulse="on"] {
+  animation: overtimePulse 1.6s ease-in-out infinite;
+}
+
+@keyframes overtimePulse {
+  0%, 100% { background-color: #a92017; }
+  50% { background-color: #7c130d; }
+}
+
+.error-banner {
+  position: fixed;
+  inset-block-start: max(12px, env(safe-area-inset-top, 0px));
+  inset-inline: 14px;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #231919;
+  color: #fff;
+  border: 1px solid #d96b64;
+  font-size: 0.92rem;
+}
+
+main {
+  flex: 1;
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(8px, 2vh, 20px);
+  min-width: 0;
+}
+
+/* Header */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+  transition: opacity 220ms ease;
+}
+
+.brand-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.brand-group strong {
+  font-size: clamp(0.96rem, 2.2vw, 1.08rem);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.ver-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.78rem;
+  user-select: text;
+  white-space: nowrap;
+}
+
+#version {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.author-tag {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button, select, #offline {
+  font: inherit;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation;
+  color: var(--btn-ink);
+  background: var(--btn-bg);
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+dialog :focus-visible {
+  outline: 3px solid var(--paper-accent);
+  outline-offset: 2px;
+}
+
+button:active { filter: brightness(0.9); }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: min(44vw, 12rem);
+  height: var(--tap-min);
+  padding: 6px 10px;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--btn-bg);
+  border: 1px solid var(--line);
+}
+
+#language option {
+  color: #1e2621;
+  background: #f7f6f1;
+}
+
+/* Stage centerpiece lamp face */
+.stage-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.2vh, 22px);
+  width: 100%;
+  min-height: 0;
+  padding: clamp(10px, 2vh, 24px) clamp(8px, 2vw, 24px);
+  text-align: center;
+}
+
+/* Three-lamp physical cue rail (colorblind-safe position + distinct geometric shapes) */
+.signal-rail {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--line);
+}
+
+body[data-cue="amber"] .signal-rail {
+  background: rgba(27, 20, 0, 0.14);
+}
+
+.lamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--lamp-off);
+  color: rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background-color 200ms ease, color 200ms ease, transform 200ms ease;
+}
+
+body[data-cue="amber"] .lamp {
+  color: rgba(27, 20, 0, 0.32);
+  border-color: rgba(27, 20, 0, 0.14);
+}
+
+body[data-cue="green"] .lamp-green {
+  background: var(--lamp-on-green);
+  color: #f6fff9;
+  border-color: #aef0cb;
+  transform: scale(1.08);
+}
+
+body[data-cue="amber"] .lamp-amber {
+  background: #1b1400;
+  color: #ffd55d;
+  border-color: #1b1400;
+  transform: scale(1.08);
+}
+
+body[data-cue="red"] .lamp-red,
+body[data-cue="overtime"] .lamp-red {
+  background: #fff;
+  color: #a92017;
+  border-color: #fff;
+  transform: scale(1.08);
+}
+
+.status-word {
+  font-size: clamp(0.95rem, 2.4vw, 1.45rem);
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  min-height: 1.5em;
+  color: var(--ink);
+  opacity: 0.94;
+}
+
+html[dir="rtl"] .status-word {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.readout {
+  display: block;
+  width: 100%;
+  font-weight: 750;
+  font-size: clamp(3.8rem, 22vw, 14.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  color: var(--ink);
+  user-select: text;
+  white-space: nowrap;
+}
+
+/* Scale cleanly in landscape for distant auditorium readability */
+@media (orientation: landscape) and (max-height: 500px) {
+  body {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+  main {
+    gap: 6px;
+  }
+  header {
+    gap: 6px 10px;
+  }
+  .stage-face {
+    gap: 6px;
+    padding-block: 2px;
+  }
+  .signal-rail {
+    padding: 4px 8px;
+    gap: 8px;
+  }
+  .lamp {
+    width: 28px;
+    height: 28px;
+  }
+  .status-word {
+    font-size: 0.92rem;
+    min-height: 1.2em;
+  }
+  .readout {
+    font-size: clamp(3.4rem, 29dvh, 8.2rem);
+  }
+  .readout.is-long {
+    font-size: clamp(2.8rem, 22dvh, 6.4rem);
+  }
+  body[data-locked="true"] .readout {
+    font-size: clamp(4.2rem, 38dvh, 11rem);
+  }
+  .meta-strip {
+    min-height: 22px;
+    gap: 6px 10px;
+  }
+  .dock-wrap {
+    gap: 6px;
+    min-height: 44px;
+  }
+  .controls button {
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 0.92rem;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 620px) {
+  .readout {
+    font-size: clamp(6rem, 26dvh, 15.5rem);
+  }
+}
+
+.readout.is-long {
+  font-size: clamp(2.8rem, 15.5vw, 11rem);
+}
+
+@media (max-width: 520px) {
+  .top-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .readout {
+    font-size: clamp(4.4rem, 24vw, 8rem);
+  }
+}
+
+/* Three-zone physical progress bar */
+.progress-shell {
+  width: min(100%, 46rem);
+  padding-inline: 2px;
+}
+
+.progress-track {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--line);
+}
+
+body[data-cue="amber"] .progress-track {
+  background: rgba(27, 20, 0, 0.16);
+}
+
+.zone {
+  height: 100%;
+  opacity: 0.42;
+}
+
+.zone-green { background: #29b372; }
+.zone-amber { background: #f2b40f; }
+.zone-red { background: #df3a2e; }
+
+body[data-cue="standby"] .zone { opacity: 0.55; }
+body[data-cue="green"] .zone-green,
+body[data-cue="amber"] .zone-amber,
+body[data-cue="red"] .zone-red,
+body[data-cue="overtime"] .zone-red { opacity: 0.92; }
+
+.progress-marker {
+  position: absolute;
+  inset-block: 0;
+  width: 6px;
+  background: var(--ink);
+  border-radius: 999px;
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.45);
+  transition: left 180ms linear;
+}
+
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  min-height: 28px;
+}
+
+.meta-chip {
+  font-size: clamp(0.84rem, 1.8vw, 0.98rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.meta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+body[data-cue="amber"] .meta-badge {
+  background: rgba(27, 20, 0, 0.1);
+}
+
+/* Bottom dock & Toast */
+.dock-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #1d2420;
+  color: #f4f6f4;
+  font-size: 0.9rem;
+  font-weight: 550;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.toast-action {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #3cb37c;
+  color: #0b2418;
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: min(100%, 42rem);
+}
+
+.controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 54px;
+  padding: 10px 12px;
+  font-size: 0.96rem;
+  font-weight: 650;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.controls .btn-primary {
+  background: var(--primary-bg);
+  color: var(--primary-ink);
+  border-color: transparent;
+}
+
+@media (max-width: 520px) {
+  .controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .controls .btn-primary {
+    grid-column: 1 / -1;
+    min-height: 58px;
+    font-size: 1.06rem;
+  }
+  .controls .btn-secondary {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 58px;
+    padding: 8px 6px;
+    font-size: 0.8rem;
+  }
+}
+
+/* Locked stage mode */
+body[data-locked="true"] header {
+  display: none;
+}
+body[data-locked="true"] main {
+  grid-template-rows: 1fr auto;
+}
+
+body[data-locked="true"] .controls {
+  display: none;
+}
+
+.unlock-pill {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: min(15rem, 80vw);
+  min-height: 52px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 0.95rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.unlock-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 0%;
+  background: var(--ink);
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.unlock-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Dialogs — clean MUJI paper light sheet */
+dialog {
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--paper-bg);
+  color: var(--paper-ink);
+  padding: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+dialog::backdrop {
+  background: rgba(16, 22, 19, 0.56);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #e6e7df;
+  color: var(--paper-ink);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+dialog h3 {
+  margin: 14px 0 8px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--paper-ink);
+}
+
+dialog p {
+  margin: 6px 0 10px;
+  line-height: 1.55;
+  font-size: 0.94rem;
+}
+
+.setting-block {
+  padding-top: 10px;
+  border-top: 1px solid var(--paper-line);
+}
+
+.setting-block:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.preset-chip {
+  min-height: 44px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: #e6e7df;
+  color: var(--paper-ink);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.preset-chip[aria-pressed="true"] {
+  background: var(--paper-accent);
+  color: #fff;
+}
+
+.threshold-rows {
+  display: grid;
+  gap: 10px;
+}
+
+.threshold-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dot-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot-green { background: #147a4b; }
+.dot-amber { background: #d99a00; }
+.dot-red { background: #c0281e; }
+
+.mmss-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.mmss-input input {
+  width: 4.1rem;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid #bfc2b7;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--paper-ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding-block: 4px;
+  font-size: 0.94rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.toggle-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--paper-accent);
+  flex-shrink: 0;
+}
+
+.inline-actions {
+  display: flex;
+  gap: 8px;
+  margin-block: 4px 6px;
+}
+
+.btn-outline {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #e6e7df;
+  color: var(--paper-ink);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.field-hint {
+  margin: 4px 0 8px;
+  font-size: 0.85rem;
+  color: var(--paper-muted);
+  line-height: 1.45;
+}
+
+/* Help dialog & Share button (R053 top of Help for personal utility tool) */
+.share-top {
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--paper-line);
+}
+
+.share-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--paper-accent);
+  color: #fff;
+  font-weight: 650;
+  font-size: 0.95rem;
+}
+
+.help-prose {
+  margin-bottom: 14px;
+}
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  padding: 10px 12px;
+  text-align: center;
+  text-decoration: none;
+  background: #e6e7df;
+  color: var(--paper-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#offline small {
+  color: var(--paper-muted);
+  font-weight: 500;
+  margin-inline-start: 6px;
+}
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #e6e7df;
+  color: var(--paper-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+
+/* Version history */
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--paper-line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--paper-accent);
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--paper-line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--paper-muted); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: var(--paper-ink);
+  background: #e6e7df;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#pastVersions a:active { opacity: 0.72; }
+
+footer {
+  border-top: 1px solid var(--paper-line);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: 0.92rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--paper-accent);
+  font-weight: 550;
+}
+
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  body[data-cue="overtime"][data-pulse="on"] {
+    animation: none !important;
+    background-color: #a92017;
+    box-shadow: inset 0 0 0 10px #5e0c07;
+  }
+}
+</style>
+</head>
+<body data-phase="idle" data-cue="standby" data-locked="false">
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorNotice">Something unexpected happened.</span>
+    <button id="errorReset" type="button" data-text="errorReset">Reset settings</button>
+  </div>
+
+  <main>
+    <header id="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appName">Stage Cue</strong>
+        <span class="ver-line" dir="ltr"><small id="version"></small> <small class="author-tag">by TaiOne</small></span>
+      </div>
+      <div class="top-actions">
+        <button id="fullscreenBtn" type="button" class="icon-btn" aria-label="Fullscreen" title="Fullscreen" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>
+          </svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="stage-face" aria-live="off">
+      <div class="signal-rail" aria-hidden="true">
+        <span class="lamp lamp-green" data-lamp="green">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/></svg>
+        </span>
+        <span class="lamp lamp-amber" data-lamp="amber">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 21 19H3z"/></svg>
+        </span>
+        <span class="lamp lamp-red" data-lamp="red">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        </span>
+      </div>
+
+      <div id="statusLabel" class="status-word" role="status" aria-live="polite" data-text="stateReady">READY</div>
+
+      <output id="display" class="readout" dir="ltr" aria-live="off">05:00</output>
+
+      <div class="progress-shell" aria-hidden="true">
+        <div class="progress-track">
+          <div id="zoneGreen" class="zone zone-green"></div>
+          <div id="zoneAmber" class="zone zone-amber"></div>
+          <div id="zoneRed" class="zone zone-red"></div>
+          <div id="progressMarker" class="progress-marker"></div>
+        </div>
+      </div>
+
+      <div class="meta-strip" dir="ltr">
+        <span id="thresholdSummary" class="meta-chip">5:00 · 1:00 · 0:00</span>
+        <span id="subReadout" class="meta-chip" hidden>00:00</span>
+        <span id="awakeIndicator" class="meta-badge" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span data-text="awakeOn">Awake</span>
+        </span>
+        <span id="soundIndicator" class="meta-badge" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span data-text="chimeOn">Chime</span>
+        </span>
+      </div>
+    </section>
+
+    <div id="dockArea" class="dock-wrap">
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+        <span id="toastText"></span>
+        <button id="undoBtn" type="button" class="toast-action" data-text="undo" hidden>Undo</button>
+      </div>
+
+      <nav id="controls" class="controls" aria-label="Timer controls">
+        <button id="toggleBtn" type="button" class="btn-primary">
+          <svg id="playIcon" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
+          <svg id="pauseIcon" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" hidden><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>
+          <span id="toggleLabel" data-text="start">Start</span>
+        </button>
+
+        <button id="resetBtn" type="button" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span data-text="reset">Reset</span>
+        </button>
+
+        <button id="lockBtn" type="button" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span data-text="lock">Lock</span>
+        </button>
+
+        <button id="settingsBtn" type="button" class="btn-secondary" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="17" r="2" fill="currentColor"/></svg>
+          <span data-text="settings">Thresholds</span>
+        </button>
+      </nav>
+
+      <button id="unlockBtn" type="button" class="unlock-pill" hidden aria-label="Hold to unlock">
+        <span class="unlock-fill" id="unlockFill" aria-hidden="true"></span>
+        <span class="unlock-content">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.4-2"/></svg>
+          <span id="unlockLabel" data-text="holdUnlock">Hold to unlock</span>
+        </span>
+      </button>
+    </div>
+  </main>
+
+  <dialog id="settingsDialog" aria-labelledby="settingsHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="settingsHeading" data-text="settingsTitle">Thresholds &amp; cues</h2>
+      <button id="closeSettings" type="button" class="dialog-close" aria-label="Close">×</button>
+    </form>
+
+    <div class="setting-block">
+      <h3 data-text="presets">Presets</h3>
+      <div class="preset-grid" id="presetGrid">
+        <button type="button" class="preset-chip" data-preset="60,15,0">1m</button>
+        <button type="button" class="preset-chip" data-preset="180,30,0">3m</button>
+        <button type="button" class="preset-chip" data-preset="300,60,0">5m</button>
+        <button type="button" class="preset-chip" data-preset="420,120,60">7m</button>
+        <button type="button" class="preset-chip" data-preset="600,120,0">10m</button>
+        <button type="button" class="preset-chip" data-preset="900,180,0">15m</button>
+        <button type="button" class="preset-chip" data-preset="1200,300,60">20m</button>
+        <button type="button" class="preset-chip" data-preset="1800,300,60">30m</button>
+      </div>
+      <p class="field-hint" data-text="presetHint">Quick presets also set balanced amber and red thresholds.</p>
+    </div>
+
+    <div class="setting-block">
+      <h3 data-text="customThresholds">Three-stage thresholds</h3>
+      <div class="threshold-rows">
+        <div class="threshold-row">
+          <label for="totalMin" class="dot-label"><span class="dot dot-green" aria-hidden="true"></span><span data-text="totalLabel">Total (Green)</span></label>
+          <div class="mmss-input" dir="ltr">
+            <input id="totalMin" type="number" min="0" max="180" step="1" inputmode="numeric" aria-label="Total minutes">
+            <span>:</span>
+            <input id="totalSec" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Total seconds">
+          </div>
+        </div>
+        <div class="threshold-row">
+          <label for="yellowMin" class="dot-label"><span class="dot dot-amber" aria-hidden="true"></span><span data-text="amberLabel">Amber remaining</span></label>
+          <div class="mmss-input" dir="ltr">
+            <input id="yellowMin" type="number" min="0" max="179" step="1" inputmode="numeric" aria-label="Amber minutes">
+            <span>:</span>
+            <input id="yellowSec" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Amber seconds">
+          </div>
+        </div>
+        <div class="threshold-row">
+          <label for="redMin" class="dot-label"><span class="dot dot-red" aria-hidden="true"></span><span data-text="redLabel">Red remaining</span></label>
+          <div class="mmss-input" dir="ltr">
+            <input id="redMin" type="number" min="0" max="179" step="1" inputmode="numeric" aria-label="Red minutes">
+            <span>:</span>
+            <input id="redSec" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Red seconds">
+          </div>
+        </div>
+      </div>
+      <p id="thresholdNotice" class="field-hint" role="status" data-text="thresholdHint">Minimum 10s total. Amber triggers below total; red triggers at or below amber (0:00 = time up).</p>
+    </div>
+
+    <div class="setting-block">
+      <h3 data-text="cueOptions">Alerts &amp; display</h3>
+      <label class="toggle-row" for="chimeToggle">
+        <span data-text="chimeOption">Gentle chime on amber &amp; red</span>
+        <input id="chimeToggle" type="checkbox">
+      </label>
+      <div class="inline-actions">
+        <button id="testChimeBtn" type="button" class="btn-outline" data-text="testChime">Test chime</button>
+      </div>
+      <p class="field-hint" data-text="chimeCaveat">Visual lights are primary. Phone silent mode, Do Not Disturb, or backgrounding can mute sound.</p>
+
+      <label class="toggle-row" for="wakeToggle">
+        <span data-text="wakeOption">Keep screen awake while running</span>
+        <input id="wakeToggle" type="checkbox">
+      </label>
+      <p id="wakeStatusText" class="field-hint" role="status"></p>
+
+      <label class="toggle-row" for="pulseToggle">
+        <span data-text="pulseOption">Gentle pulse during overtime</span>
+        <input id="pulseToggle" type="checkbox">
+      </label>
+
+      <label class="toggle-row" for="showElapsedToggle">
+        <span data-text="elapsedOption">Show elapsed time beside thresholds</span>
+        <input id="showElapsedToggle" type="checkbox">
+      </label>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="button" class="dialog-close" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-top">
+      <button id="shareBtn" type="button" class="share-btn" data-text="shareConfig">Share current timer setup</button>
+      <p id="shareStatus" class="field-hint" role="status" hidden></p>
+    </div>
+
+    <div class="help-prose">
+      <p data-text="helpIntro"></p>
+      <p data-text="helpThresholds"></p>
+      <p data-text="helpLock"></p>
+      <p data-text="helpWake"></p>
+      <p data-text="helpKeys"></p>
+      <p data-text="helpPrivacy"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore more apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=stage-cue&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appName": "Stage Cue",
+    "stateReady": "READY",
+    "stateGreen": "ON PACE",
+    "stateAmber": "WRAP UP",
+    "stateRed": "TIME LIMIT",
+    "stateOvertime": "OVERTIME",
+    "statePaused": "PAUSED",
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "reset": "Reset",
+    "undo": "Undo",
+    "lock": "Lock",
+    "holdUnlock": "Hold to unlock",
+    "settings": "Thresholds",
+    "settingsTitle": "Thresholds & cues",
+    "presets": "Presets",
+    "presetHint": "Quick presets set balanced amber and red thresholds.",
+    "customThresholds": "Three-stage thresholds",
+    "totalLabel": "Total (Green)",
+    "amberLabel": "Amber remaining",
+    "redLabel": "Red remaining",
+    "thresholdHint": "Minimum 10s total. Amber triggers below total; red triggers at or below amber (0:00 = time up).",
+    "thresholdClamped": "Thresholds adjusted to stay in valid order (Total > Amber ≥ Red).",
+    "cueOptions": "Alerts & display",
+    "chimeOption": "Gentle chime on amber & red",
+    "testChime": "Test chime",
+    "chimeCaveat": "Visual lights are primary. Silent mode, Do Not Disturb, or backgrounding can mute sound.",
+    "wakeOption": "Keep screen awake while running",
+    "wakeUnsupported": "Screen Wake Lock is not supported in this browser; check device auto-lock.",
+    "wakeStatusActive": "Screen Wake Lock active.",
+    "wakeStatusDenied": "Wake Lock unavailable right now (battery saver or browser restriction).",
+    "wakeStatusIdle": "Wake Lock turns on automatically while the timer runs.",
+    "pulseOption": "Gentle pulse during overtime",
+    "elapsedOption": "Show elapsed time beside thresholds",
+    "elapsedShort": "Elapsed",
+    "awakeOn": "Awake",
+    "chimeOn": "Chime",
+    "fullscreen": "Fullscreen",
+    "controlsLabel": "Timer controls",
+    "resetDone": "Timer reset",
+    "lockedNotice": "Screen locked. Hold the button to unlock.",
+    "unlockedNotice": "Screen unlocked",
+    "shareConfig": "Share current timer setup",
+    "sharedOk": "Shared.",
+    "copiedUrl": "Setup link copied.",
+    "errorNotice": "Something unexpected happened.",
+    "errorReset": "Reset settings",
+    "helpIntro": "Stage Cue turns a phone or tablet into a high-contrast cue light table sign: Green means on pace, Amber means wrap up soon, and Red shows time limit or overtime (+MM:SS) with a gentle pulse.",
+    "helpThresholds": "Customize total time, amber warning, and red threshold inside Thresholds. Distinct geometric lamp icons (circle, triangle, square) help keep every stage clear across rooms and color vision differences.",
+    "helpLock": "Tap Lock once placed on the floor or stand to prevent accidental bumps. Hold the unlock pill for 0.8 seconds (or press Shift+L) to unlock.",
+    "helpWake": "Screen Wake Lock tries to keep the screen on only while running. OS power saving, manual lock, or switching apps can still turn off the screen. No silent audio keep-alive is ever used.",
+    "helpKeys": "Keyboard shortcuts: Space to start/pause, R to reset, L to lock (Shift+L to unlock), F for fullscreen, ? for Help, Ctrl+S / ⌘S to save an offline HTML file.",
+    "helpPrivacy": "All timer preferences stay on your device. No account, no tracking of timer inputs, and full offline use after loading.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "multiInstance": "On iPhone/iPad you can add multiple separate copies to the Home Screen (e.g., Keynote, Q&A). On Android, shortcuts usually share saved settings.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "otherApps": "Explore more apps by TaiOne ↗",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appName": "演講提示燈牌",
+    "stateReady": "待命",
+    "stateGreen": "正常進行",
+    "stateAmber": "快到點",
+    "stateRed": "到點提醒",
+    "stateOvertime": "已超時",
+    "statePaused": "已暫停",
+    "start": "開始",
+    "pause": "暫停",
+    "resume": "繼續",
+    "reset": "重設",
+    "undo": "復原",
+    "lock": "鎖定",
+    "holdUnlock": "長按解鎖",
+    "settings": "門檻設定",
+    "settingsTitle": "門檻與提示設定",
+    "presets": "常用預設",
+    "presetHint": "點擊預設會同步套用合適的黃燈與紅燈門檻。",
+    "customThresholds": "自訂三段門檻",
+    "totalLabel": "總時間（綠燈）",
+    "amberLabel": "黃燈門檻（剩餘）",
+    "redLabel": "紅燈門檻（剩餘）",
+    "thresholdHint": "總時間至少 10 秒；黃燈須小於總時間，紅燈須不大於黃燈（0:00 代表時間到轉紅）。",
+    "thresholdClamped": "已自動調整門檻以保持合法順序（總時間 > 黃燈 ≥ 紅燈）。",
+    "cueOptions": "提示與顯示",
+    "chimeOption": "轉黃燈／紅燈時播放輕柔鈴聲",
+    "testChime": "試聽鈴聲",
+    "chimeCaveat": "仍以燈色視覺提示為主；手機靜音、勿擾模式或切至背景可能會靜音。",
+    "wakeOption": "計時中保持螢幕恆亮",
+    "wakeUnsupported": "此瀏覽器不支援 Wake Lock 防休眠，請自行調整裝置自動鎖定時間。",
+    "wakeStatusActive": "防休眠已啟用（螢幕維持恆亮）。",
+    "wakeStatusDenied": "目前無法啟用防休眠（省電模式或系統限制）。",
+    "wakeStatusIdle": "開始計時後將自動請求螢幕恆亮。",
+    "pulseOption": "超時時柔和微閃提醒",
+    "elapsedOption": "同時顯示已進行時間",
+    "elapsedShort": "已用",
+    "awakeOn": "恆亮中",
+    "chimeOn": "鈴聲",
+    "fullscreen": "全螢幕",
+    "controlsLabel": "計時控制列",
+    "resetDone": "已重設計時器",
+    "lockedNotice": "已鎖定防誤觸，長按下方按鈕解鎖。",
+    "unlockedNotice": "已解除鎖定",
+    "shareConfig": "分享目前時間設定",
+    "sharedOk": "已分享。",
+    "copiedUrl": "已複製設定連結。",
+    "errorNotice": "發生非預期的錯誤。",
+    "errorReset": "重設設定",
+    "helpIntro": "演講提示燈牌把手機或平板變成台下高對比桌牌：綠燈代表正常進行，黃燈提醒快到點，紅燈顯示到點或超時（+MM:SS）並可柔和微閃。",
+    "helpThresholds": "在「門檻設定」可自訂總時間、黃燈剩餘門檻與紅燈門檻；三燈另配有圓形、三角與方形記號，遠看或色覺差異者都能一眼分辨。",
+    "helpLock": "立在講台下或譜架上後可按「鎖定」防止誤觸；長按底部解鎖鍵 0.8 秒（或按 Shift+L）即可解除。",
+    "helpWake": "僅在計時進行時透過瀏覽器 Wake Lock 嘗試維持螢幕恆亮；系統省電、手動鎖屏或切換 App 仍可能熄滅。絕不使用無聲音訊防休眠。",
+    "helpKeys": "鍵盤快捷鍵：Space 開始／暫停、R 重設、L 鎖定（Shift+L 解鎖）、F 全螢幕、? 開啟說明、Ctrl+S / ⌘S 另存離線 HTML。",
+    "helpPrivacy": "所有設定皆只儲存在你的裝置本機，無需帳號、不上傳任何計時內容，載入後可 100% 離線使用。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "multiInstance": "iPhone / iPad 可多次加入主畫面並分別命名（如「簡報」「Q&A」），各自保存設定；Android 捷徑通常共用同一組設定。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "otherApps": "查看 TaiOne 的其他應用程式 ↗",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appName": "演讲提示灯牌",
+    "stateReady": "待命",
+    "stateGreen": "正常进行",
+    "stateAmber": "快到点",
+    "stateRed": "到点提醒",
+    "stateOvertime": "已超时",
+    "statePaused": "已暂停",
+    "start": "开始",
+    "pause": "暂停",
+    "resume": "继续",
+    "reset": "重置",
+    "undo": "撤销",
+    "lock": "锁定",
+    "holdUnlock": "长按解锁",
+    "settings": "阈值设置",
+    "settingsTitle": "阈值与提示设置",
+    "presets": "常用预设",
+    "presetHint": "点击预设会同步套用合适的黄灯与红灯阈值。",
+    "customThresholds": "自定义三段阈值",
+    "totalLabel": "总时间（绿灯）",
+    "amberLabel": "黄灯阈值（剩余）",
+    "redLabel": "红灯阈值（剩余）",
+    "thresholdHint": "总时间至少 10 秒；黄灯须小于总时间，红灯须不大于黄灯（0:00 表示时间到转红）。",
+    "thresholdClamped": "已自动调整阈值以保持合法顺序（总时间 > 黄灯 ≥ 红灯）。",
+    "cueOptions": "提示与显示",
+    "chimeOption": "转黄灯／红灯时播放轻柔铃声",
+    "testChime": "试听铃声",
+    "chimeCaveat": "仍以灯色视觉提示为主；静音模式、勿扰或切换后台可能静音。",
+    "wakeOption": "计时中保持屏幕常亮",
+    "wakeUnsupported": "当前浏览器不支持 Wake Lock 防休眠，请手动调整设备自动锁屏时间。",
+    "wakeStatusActive": "防休眠已启用（屏幕保持常亮）。",
+    "wakeStatusDenied": "当前无法启用防休眠（省电模式或系统限制）。",
+    "wakeStatusIdle": "开始计时后将自动请求屏幕常亮。",
+    "pulseOption": "超时时柔和微闪提醒",
+    "elapsedOption": "同时显示已用时间",
+    "elapsedShort": "已用",
+    "awakeOn": "常亮中",
+    "chimeOn": "铃声",
+    "fullscreen": "全屏",
+    "controlsLabel": "计时控制栏",
+    "resetDone": "已重置计时器",
+    "lockedNotice": "已锁定防误触，长按下方按钮解锁。",
+    "unlockedNotice": "已解除锁定",
+    "shareConfig": "分享当前时间设置",
+    "sharedOk": "已分享。",
+    "copiedUrl": "已复制设置链接。",
+    "errorNotice": "发生意外错误。",
+    "errorReset": "重置设置",
+    "helpIntro": "演讲提示灯牌把手机或平板变成台下高对比桌牌：绿灯正常进行，黄灯提醒快到点，红灯显示到点或超时（+MM:SS）并可柔和微闪。",
+    "helpThresholds": "在“阈值设置”可自定义总时间、黄灯剩余与红灯阈值；三灯配有圆形、三角和方形标记，远看或色觉差异者也能轻松分辨。",
+    "helpLock": "立在讲台下后可点“锁定”防止误触；长按解锁按钮 0.8 秒（或按 Shift+L）即可解除。",
+    "helpWake": "仅在计时时通过 Wake Lock 尝试保持常亮；系统省电或手动锁屏仍会熄灭。绝不使用无声音频防休眠。",
+    "helpKeys": "快捷键：Space 开始／暂停、R 重置、L 锁定（Shift+L 解锁）、F 全屏、? 帮助、Ctrl+S / ⌘S 保存离线 HTML。",
+    "helpPrivacy": "所有设置仅保存在本地设备，无需登录，不上传任何计时内容，可 100% 离线使用。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "multiInstance": "iPhone / iPad 可多次添加到主屏幕并独立保存设置；Android 快捷方式通常共享同一组设置。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "otherApps": "查看 TaiOne 的其他应用 ↗",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "appName": "ステージキュー",
+    "stateReady": "待機中",
+    "stateGreen": "順調",
+    "stateAmber": "残りわずか",
+    "stateRed": "制限時間",
+    "stateOvertime": "超過",
+    "statePaused": "一時停止",
+    "start": "開始",
+    "pause": "一時停止",
+    "resume": "再開",
+    "reset": "リセット",
+    "undo": "元に戻す",
+    "lock": "ロック",
+    "holdUnlock": "長押しで解除",
+    "settings": "しきい値",
+    "settingsTitle": "しきい値と通知",
+    "presets": "プリセット",
+    "presetHint": "プリセットを選ぶと黄・赤の基準も自動で設定されます。",
+    "customThresholds": "3段階のしきい値",
+    "totalLabel": "合計時間（緑）",
+    "amberLabel": "黄の残り時間",
+    "redLabel": "赤の残り時間",
+    "thresholdHint": "合計は10秒以上。黄は合計未満、赤は黄以下（0:00＝終了時に赤）。",
+    "thresholdClamped": "有効な順序（合計 > 黄 ≥ 赤）に自動調整しました。",
+    "cueOptions": "通知と表示",
+    "chimeOption": "黄・赤でやさしいチャイムを鳴らす",
+    "testChime": "試聴",
+    "chimeCaveat": "視覚表示が基本です。マナーモードや集中モードでは音が出ない場合があります。",
+    "wakeOption": "計測中は画面を点灯したままにする",
+    "wakeUnsupported": "このブラウザは Wake Lock 非対応です。端末の自動ロック設定をご確認ください。",
+    "wakeStatusActive": "画面のスリープ防止が有効です。",
+    "wakeStatusDenied": "省電力設定などの制限によりスリープ防止を使えません。",
+    "wakeStatusIdle": "計測開始時に自動でスリープ防止を要求します。",
+    "pulseOption": "超過時にゆっくり点滅する",
+    "elapsedOption": "経過時間も併記する",
+    "elapsedShort": "経過",
+    "awakeOn": "常時点灯",
+    "chimeOn": "音あり",
+    "fullscreen": "全画面",
+    "controlsLabel": "タイマー操作",
+    "resetDone": "リセットしました",
+    "lockedNotice": "誤操作防止ロック中です。下のボタンを長押しして解除します。",
+    "unlockedNotice": "ロックを解除しました",
+    "shareConfig": "現在の時間設定を共有",
+    "sharedOk": "共有しました。",
+    "copiedUrl": "設定リンクをコピーしました。",
+    "errorNotice": "予期しないエラーが発生しました。",
+    "errorReset": "設定をリセット",
+    "helpIntro": "ステージキューはスマホやタブレットを登壇用の合図ランプにします。緑は順調、黄はまもなく終了、赤は時間到達または超過（+MM:SS）です。",
+    "helpThresholds": "しきい値から合計・黄・赤の秒数を自由に調整できます。円・三角・四角のアイコンでも段階を識別できます。",
+    "helpLock": "誤タッチを防ぐには「ロック」を押します。解除はボタンを0.8秒長押し（または Shift+L）です。",
+    "helpWake": "計測中のみ Wake Lock で画面消灯を抑えます。無音音声によるスリープ防止は一切使いません。",
+    "helpKeys": "ショートカット: Space 開始/停止、R リセット、L ロック（Shift+L 解除）、F 全画面、? ヘルプ、Ctrl+S / ⌘S 保存。",
+    "helpPrivacy": "設定は端末内のみに保存され、アカウント登録や送信はありません。読み込み後はオフラインで使えます。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "multiInstance": "iPhone / iPad では複数のアイコンを追加して設定を分けられます。Android では通常設定を共有します。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "otherApps": "TaiOne の他のアプリを見る ↗",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "appName": "무대 신호등",
+    "stateReady": "대기",
+    "stateGreen": "정상 진행",
+    "stateAmber": "마무리",
+    "stateRed": "시간 도달",
+    "stateOvertime": "시간 초과",
+    "statePaused": "일시정지",
+    "start": "시작",
+    "pause": "일시정지",
+    "resume": "계속",
+    "reset": "초기화",
+    "undo": "실행 취소",
+    "lock": "잠금",
+    "holdUnlock": "길게 눌러 잠금 해제",
+    "settings": "기준 설정",
+    "settingsTitle": "기준 및 알림 설정",
+    "presets": "빠른 설정",
+    "presetHint": "빠른 설정을 선택하면 황색·적색 기준도 함께 맞춰집니다.",
+    "customThresholds": "3단계 기준 시간",
+    "totalLabel": "전체 시간(초록)",
+    "amberLabel": "노랑 남은 시간",
+    "redLabel": "빨강 남은 시간",
+    "thresholdHint": "전체 최소 10초. 노랑은 전체 미만, 빨강은 노랑 이하(0:00 = 종료 시 빨강).",
+    "thresholdClamped": "올바른 순서(전체 > 노랑 ≥ 빨강)로 자동 조정했습니다.",
+    "cueOptions": "알림 및 표시",
+    "chimeOption": "노랑·빨강 전환 시 부드러운 차임",
+    "testChime": "소리 테스트",
+    "chimeCaveat": "화면 불빛이 기본입니다. 무음·방해 금지 모드에서는 소리가 나지 않을 수 있습니다.",
+    "wakeOption": "진행 중 화면 꺼짐 방지",
+    "wakeUnsupported": "이 브라우저는 Wake Lock을 지원하지 않습니다. 자동 잠금 설정을 확인하세요.",
+    "wakeStatusActive": "화면 꺼짐 방지가 켜져 있습니다.",
+    "wakeStatusDenied": "절전 모드 또는 브라우저 제한으로 사용할 수 없습니다.",
+    "wakeStatusIdle": "타이머를 시작하면 자동으로 화면을 유지합니다.",
+    "pulseOption": "초과 시 부드럽게 깜빡임",
+    "elapsedOption": "경과 시간 함께 표시",
+    "elapsedShort": "경과",
+    "awakeOn": "화면 유지",
+    "chimeOn": "알림음",
+    "fullscreen": "전체 화면",
+    "controlsLabel": "타이머 제어",
+    "resetDone": "타이머를 초기화했습니다",
+    "lockedNotice": "오작동 방지 잠금 중입니다. 아래 버튼을 길게 누르세요.",
+    "unlockedNotice": "잠금이 해제되었습니다",
+    "shareConfig": "현재 타이머 설정 공유",
+    "sharedOk": "공유되었습니다.",
+    "copiedUrl": "설정 링크를 복사했습니다.",
+    "errorNotice": "예기치 않은 오류가 발생했습니다.",
+    "errorReset": "설정 초기화",
+    "helpIntro": "무대 신호등은 휴대폰·태블릿을 발표용 고대비 신호등으로 바꿉니다. 초록(정상), 노랑(마무리), 빨강(도달/초과 +MM:SS).",
+    "helpThresholds": "기준 설정에서 3단계 시간을 자유롭게 지정할 수 있으며, 원·삼각형·사각형 기호로 색약자도 쉽게 구분합니다.",
+    "helpLock": "거치 후 잠금을 눌러 오터치를 막고, 0.8초 길게 누르거나 Shift+L로 해제하세요.",
+    "helpWake": "진행 중일 때만 Wake Lock으로 화면 유지를 시도합니다. 무음 오디오 트릭은 사용하지 않습니다.",
+    "helpKeys": "단축키: Space 시작/일시정지, R 초기화, L 잠금(Shift+L 해제), F 전체 화면, ? 도움말, Ctrl+S / ⌘S 저장.",
+    "helpPrivacy": "모든 설정은 기기에만 저장되며 로그인이나 업로드 없이 오프라인에서 작동합니다.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "multiInstance": "iPhone/iPad는 여러 개의 홈 화면 아이콘을 추가해 설정을 분리할 수 있습니다. Android 바로가기는 보통 설정을 공유합니다.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "otherApps": "TaiOne의 다른 앱 보기 ↗",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "appName": "Luz de Escenario",
+    "stateReady": "LISTO",
+    "stateGreen": "A TIEMPO",
+    "stateAmber": "CIERRA PRONTO",
+    "stateRed": "LÍMITE",
+    "stateOvertime": "EXCEDIDO",
+    "statePaused": "EN PAUSA",
+    "start": "Iniciar",
+    "pause": "Pausa",
+    "resume": "Reanudar",
+    "reset": "Reiniciar",
+    "undo": "Deshacer",
+    "lock": "Bloquear",
+    "holdUnlock": "Mantén para desbloquear",
+    "settings": "Umbrales",
+    "settingsTitle": "Umbrales y avisos",
+    "presets": "Ajustes rápidos",
+    "presetHint": "Los ajustes rápidos configuran límites equilibrados de ámbar y rojo.",
+    "customThresholds": "Tres umbrales",
+    "totalLabel": "Total (verde)",
+    "amberLabel": "Ámbar restante",
+    "redLabel": "Rojo restante",
+    "thresholdHint": "Mínimo 10 s. Ámbar menor que total; rojo menor o igual que ámbar (0:00 = fin).",
+    "thresholdClamped": "Umbrales ajustados para mantener un orden válido (Total > Ámbar ≥ Rojo).",
+    "cueOptions": "Avisos y pantalla",
+    "chimeOption": "Campanilla suave en ámbar y rojo",
+    "testChime": "Probar sonido",
+    "chimeCaveat": "La luz visual es principal. El modo silencio o no molestar puede silenciar el aviso.",
+    "wakeOption": "Mantener pantalla encendida al contar",
+    "wakeUnsupported": "Este navegador no admite Wake Lock; revisa el bloqueo automático del dispositivo.",
+    "wakeStatusActive": "Pantalla mantenida activa.",
+    "wakeStatusDenied": "Wake Lock no disponible (ahorro de batería o límite del sistema).",
+    "wakeStatusIdle": "Wake Lock se activa automáticamente mientras corre el tiempo.",
+    "pulseOption": "Pulso suave al exceder el tiempo",
+    "elapsedOption": "Mostrar tiempo transcurrido",
+    "elapsedShort": "Transcurrido",
+    "awakeOn": "Activa",
+    "chimeOn": "Sonido",
+    "fullscreen": "Pantalla completa",
+    "controlsLabel": "Controles del temporizador",
+    "resetDone": "Temporizador reiniciado",
+    "lockedNotice": "Bloqueado. Mantén pulsado abajo para desbloquear.",
+    "unlockedNotice": "Pantalla desbloqueada",
+    "shareConfig": "Compartir configuración actual",
+    "sharedOk": "Compartido.",
+    "copiedUrl": "Enlace copiado.",
+    "errorNotice": "Ocurrió un error inesperado.",
+    "errorReset": "Restablecer ajustes",
+    "helpIntro": "Luz de Escenario convierte un móvil o tableta en un semáforo de alto contraste para charlas y debates: verde (a tiempo), ámbar (cierra pronto) y rojo (límite o excedido +MM:SS).",
+    "helpThresholds": "Ajusta total, ámbar y rojo en Umbrales. Los iconos geométricos (círculo, triángulo, cuadrado) distinguen cada fase claramente.",
+    "helpLock": "Pulsa Bloquear para evitar toques accidentales. Mantén el botón 0,8 s (o Shift+L) para desbloquear.",
+    "helpWake": "Usa Wake Lock solo mientras corre el cronómetro, sin trucos de audio silencioso.",
+    "helpKeys": "Atajos: Espacio iniciar/pausar, R reiniciar, L bloquear (Shift+L desbloquear), F pantalla completa, ? ayuda, Ctrl+S / ⌘S guardar.",
+    "helpPrivacy": "Tus ajustes se guardan solo en tu dispositivo, sin cuenta ni envíos, y funciona sin conexión.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "multiInstance": "En iPhone/iPad puedes añadir varias copias independientes a inicio. En Android suelen compartir ajustes.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "otherApps": "Ver más apps de TaiOne ↗",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "appName": "Luz de Palco",
+    "stateReady": "PRONTO",
+    "stateGreen": "NO RITMO",
+    "stateAmber": "FINALIZANDO",
+    "stateRed": "TEMPO LIMITE",
+    "stateOvertime": "EXCEDIDO",
+    "statePaused": "PAUSADO",
+    "start": "Iniciar",
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "reset": "Zerar",
+    "undo": "Desfazer",
+    "lock": "Bloquear",
+    "holdUnlock": "Segure para desbloquear",
+    "settings": "Limites",
+    "settingsTitle": "Limites e alertas",
+    "presets": "Predefinições",
+    "presetHint": "As predefinições também ajustam alertas âmbar e vermelho.",
+    "customThresholds": "Três estágios",
+    "totalLabel": "Total (verde)",
+    "amberLabel": "Âmbar restante",
+    "redLabel": "Vermelho restante",
+    "thresholdHint": "Mínimo 10 s. Âmbar menor que total; vermelho até o valor âmbar (0:00 = fim).",
+    "thresholdClamped": "Valores ajustados para manter ordem válida (Total > Âmbar ≥ Vermelho).",
+    "cueOptions": "Alertas e tela",
+    "chimeOption": "Sino suave no âmbar e vermelho",
+    "testChime": "Testar sino",
+    "chimeCaveat": "As cores visuais são principais. Silencioso ou Não Perturbe pode mutar o som.",
+    "wakeOption": "Manter tela ligada durante a contagem",
+    "wakeUnsupported": "Este navegador não suporta Wake Lock; verifique o bloqueio automático do aparelho.",
+    "wakeStatusActive": "Wake Lock ativo (tela ligada).",
+    "wakeStatusDenied": "Wake Lock indisponível (economia de bateria ou restrição).",
+    "wakeStatusIdle": "Ativado automaticamente enquanto o tempo corre.",
+    "pulseOption": "Pulso suave no tempo excedido",
+    "elapsedOption": "Mostrar tempo decorrido",
+    "elapsedShort": "Decorrido",
+    "awakeOn": "Tela ativa",
+    "chimeOn": "Sino",
+    "fullscreen": "Tela cheia",
+    "controlsLabel": "Controles do timer",
+    "resetDone": "Timer zerado",
+    "lockedNotice": "Tela bloqueada. Segure abaixo para desbloquear.",
+    "unlockedNotice": "Tela desbloqueada",
+    "shareConfig": "Compartilhar configuração atual",
+    "sharedOk": "Compartilhado.",
+    "copiedUrl": "Link copiado.",
+    "errorNotice": "Ocorreu um erro inesperado.",
+    "errorReset": "Redefinir ajustes",
+    "helpIntro": "Luz de Palco transforma celular ou tablet em sinalizador de alto contraste para palestras e debates: verde, âmbar e vermelho com tempo extra (+MM:SS).",
+    "helpThresholds": "Ajuste total, âmbar e vermelho em Limites. Ícones geométricos ajudam a distinguir cada cor mesmo de longe.",
+    "helpLock": "Toque em Bloquear para evitar toques acidentais. Segure por 0,8 s (ou Shift+L) para desbloquear.",
+    "helpWake": "Usa apenas Wake Lock enquanto conta, sem áudio silencioso.",
+    "helpKeys": "Atalhos: Espaço iniciar/pausar, R zerar, L bloquear (Shift+L desbloquear), F tela cheia, ? ajuda, Ctrl+S / ⌘S salvar.",
+    "helpPrivacy": "Tudo fica apenas no seu dispositivo, sem conta nem envio de dados, e funciona offline.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "multiInstance": "No iPhone/iPad você pode adicionar várias cópias separadas. No Android os atalhos costumam compartilhar ajustes.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "otherApps": "Ver mais apps de TaiOne ↗",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "appName": "Feu de Scène",
+    "stateReady": "PRÊT",
+    "stateGreen": "EN COURS",
+    "stateAmber": "BIENTÔT FINI",
+    "stateRed": "TEMPS ATTEINT",
+    "stateOvertime": "DÉPASSÉ",
+    "statePaused": "EN PAUSE",
+    "start": "Démarrer",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "reset": "Réinitialiser",
+    "undo": "Annuler",
+    "lock": "Verrouiller",
+    "holdUnlock": "Maintenir pour déverrouiller",
+    "settings": "Seuils",
+    "settingsTitle": "Seuils et alertes",
+    "presets": "Préréglages",
+    "presetHint": "Les préréglages règlent aussi les seuils orange et rouge.",
+    "customThresholds": "Trois seuils",
+    "totalLabel": "Total (vert)",
+    "amberLabel": "Orange restant",
+    "redLabel": "Rouge restant",
+    "thresholdHint": "Minimum 10 s. Orange sous le total ; rouge ≤ orange (0:00 = fin).",
+    "thresholdClamped": "Seuils ajustés pour garder un ordre valide (Total > Orange ≥ Rouge).",
+    "cueOptions": "Alertes et écran",
+    "chimeOption": "Carillon doux en orange et rouge",
+    "testChime": "Tester le son",
+    "chimeCaveat": "La lumière reste prioritaire. Le mode silencieux peut couper le carillon.",
+    "wakeOption": "Garder l’écran actif pendant le décompte",
+    "wakeUnsupported": "Wake Lock non pris en charge ici ; vérifiez la mise en veille de l’appareil.",
+    "wakeStatusActive": "Maintien d’écran actif.",
+    "wakeStatusDenied": "Wake Lock indisponible (économie d’énergie ou limite système).",
+    "wakeStatusIdle": "Activé automatiquement lorsque le minuteur tourne.",
+    "pulseOption": "Pulsation douce en dépassement",
+    "elapsedOption": "Afficher le temps écoulé",
+    "elapsedShort": "Écoulé",
+    "awakeOn": "Actif",
+    "chimeOn": "Carillon",
+    "fullscreen": "Plein écran",
+    "controlsLabel": "Commandes du minuteur",
+    "resetDone": "Minuteur réinitialisé",
+    "lockedNotice": "Verrouillé. Maintenez en bas pour déverrouiller.",
+    "unlockedNotice": "Écran déverrouillé",
+    "shareConfig": "Partager ce réglage",
+    "sharedOk": "Partagé.",
+    "copiedUrl": "Lien copié.",
+    "errorNotice": "Une erreur inattendue s’est produite.",
+    "errorReset": "Réinitialiser les réglages",
+    "helpIntro": "Feu de Scène transforme téléphone ou tablette en voyant de scène à fort contraste : vert, orange puis rouge (avec dépassement +MM:SS).",
+    "helpThresholds": "Réglez total, orange et rouge dans Seuils. Des formes géométriques distinguent chaque phase.",
+    "helpLock": "Verrouillez contre les appuis accidentels. Maintenez 0,8 s (ou Maj+L) pour déverrouiller.",
+    "helpWake": "Utilise uniquement Wake Lock pendant le décompte, sans audio silencieux.",
+    "helpKeys": "Raccourcis : Espace démarrer/pause, R réinitialiser, L verrouiller (Maj+L déverrouiller), F plein écran, ? aide, Ctrl+S / ⌘S enregistrer.",
+    "helpPrivacy": "Réglages locaux uniquement, sans compte ni envoi de données. Fonctionne hors ligne.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "multiInstance": "Sur iPhone/iPad, vous pouvez ajouter plusieurs copies séparées. Sur Android, les raccourcis partagent généralement les réglages.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "otherApps": "Voir les autres apps de TaiOne ↗",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appName": "Bühnenampel",
+    "stateReady": "BEREIT",
+    "stateGreen": "IM PLAN",
+    "stateAmber": "BALD ENDE",
+    "stateRed": "ZEITLIMIT",
+    "stateOvertime": "ÜBERZOGEN",
+    "statePaused": "PAUSIERT",
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Weiter",
+    "reset": "Zurücksetzen",
+    "undo": "Rückgängig",
+    "lock": "Sperren",
+    "holdUnlock": "Gedrückt halten",
+    "settings": "Schwellen",
+    "settingsTitle": "Schwellen & Hinweise",
+    "presets": "Vorlagen",
+    "presetHint": "Vorlagen setzen zugleich passende Gelb- und Rotwerte.",
+    "customThresholds": "Drei Schwellenwerte",
+    "totalLabel": "Gesamtzeit (Grün)",
+    "amberLabel": "Gelb ab Restzeit",
+    "redLabel": "Rot ab Restzeit",
+    "thresholdHint": "Mind. 10 Sek. Gelb unter Gesamtzeit; Rot ≤ Gelb (0:00 = Zeit um).",
+    "thresholdClamped": "Werte wurden in gültige Reihenfolge (Gesamt > Gelb ≥ Rot) angepasst.",
+    "cueOptions": "Hinweis & Anzeige",
+    "chimeOption": "Sanfter Ton bei Gelb und Rot",
+    "testChime": "Ton testen",
+    "chimeCaveat": "Das Farbsignal hat Vorrang. Lautlos- oder Fokusmodus kann den Ton stumm schalten.",
+    "wakeOption": "Bildschirm während der Messung wach halten",
+    "wakeUnsupported": "Wake Lock wird von diesem Browser nicht unterstützt.",
+    "wakeStatusActive": "Bildschirm bleibt aktiv (Wake Lock).",
+    "wakeStatusDenied": "Wake Lock nicht verfügbar (Energiesparen oder Einschränkung).",
+    "wakeStatusIdle": "Wird beim Start automatisch aktiviert.",
+    "pulseOption": "Sanftes Pulsieren bei Überziehung",
+    "elapsedOption": "Verstrichene Zeit anzeigen",
+    "elapsedShort": "Laufzeit",
+    "awakeOn": "Wach",
+    "chimeOn": "Ton",
+    "fullscreen": "Vollbild",
+    "controlsLabel": "Timer-Steuerung",
+    "resetDone": "Timer zurückgesetzt",
+    "lockedNotice": "Gesperrt. Unten gedrückt halten zum Entsperren.",
+    "unlockedNotice": "Entsperrt",
+    "shareConfig": "Aktuelle Einstellung teilen",
+    "sharedOk": "Geteilt.",
+    "copiedUrl": "Link kopiert.",
+    "errorNotice": "Ein unerwarteter Fehler ist aufgetreten.",
+    "errorReset": "Zurücksetzen",
+    "helpIntro": "Bühnenampel verwandelt Handy oder Tablet in ein kontrastreiches Vortragssignal: Grün, Gelb und Rot samt Überzeit (+MM:SS).",
+    "helpThresholds": "Passe Gesamtzeit, Gelb und Rot unter Schwellen an. Symbole (Kreis, Dreieck, Quadrat) helfen zusätzlich bei Farbsehschwäche.",
+    "helpLock": "Sperre gegen versehentliche Berührungen. 0,8 s gedrückt halten (oder Umschalt+L) zum Entsperren.",
+    "helpWake": "Nutzt ausschließlich Wake Lock im laufenden Betrieb – niemals lautlose Audiospuren.",
+    "helpKeys": "Tasten: Leertaste Start/Pause, R Reset, L Sperren (Umschalt+L frei), F Vollbild, ? Hilfe, Strg+S / ⌘S speichern.",
+    "helpPrivacy": "Alle Einstellungen bleiben lokal auf deinem Gerät, ohne Konto, ohne Übertragung und komplett offline nutzbar.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "multiInstance": "Auf iPhone/iPad sind mehrere getrennte Kopien möglich. Unter Android teilen Verknüpfungen meist die Einstellungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "otherApps": "Weitere Apps von TaiOne ↗",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "appName": "Luce di Scena",
+    "stateReady": "PRONTO",
+    "stateGreen": "IN TEMPO",
+    "stateAmber": "IN CHIUSURA",
+    "stateRed": "LIMITE",
+    "stateOvertime": "OLTRE TEMPO",
+    "statePaused": "IN PAUSA",
+    "start": "Avvia",
+    "pause": "Pausa",
+    "resume": "Riprendi",
+    "reset": "Azzera",
+    "undo": "Annulla",
+    "lock": "Blocca",
+    "holdUnlock": "Tieni premuto per sbloccare",
+    "settings": "Soglie",
+    "settingsTitle": "Soglie e avvisi",
+    "presets": "Preimpostazioni",
+    "presetHint": "Le preimpostazioni impostano anche le soglie giallo e rosso.",
+    "customThresholds": "Tre soglie",
+    "totalLabel": "Totale (verde)",
+    "amberLabel": "Giallo rimanente",
+    "redLabel": "Rosso rimanente",
+    "thresholdHint": "Minimo 10 s. Giallo inferiore al totale; rosso ≤ giallo (0:00 = scaduto).",
+    "thresholdClamped": "Soglie adattate in ordine valido (Totale > Giallo ≥ Rosso).",
+    "cueOptions": "Avvisi e schermo",
+    "chimeOption": "Tono dolce su giallo e rosso",
+    "testChime": "Prova suono",
+    "chimeCaveat": "Il segnale visivo resta principale. Silenzioso o Non disturbare può disattivare il suono.",
+    "wakeOption": "Mantieni schermo attivo durante il timer",
+    "wakeUnsupported": "Wake Lock non supportato da questo browser.",
+    "wakeStatusActive": "Schermo mantenuto attivo.",
+    "wakeStatusDenied": "Wake Lock non disponibile (risparmio energia o limiti).",
+    "wakeStatusIdle": "Attivo automaticamente mentre il timer scorre.",
+    "pulseOption": "Impulso lieve oltre il tempo",
+    "elapsedOption": "Mostra tempo trascorso",
+    "elapsedShort": "Trascorso",
+    "awakeOn": "Attivo",
+    "chimeOn": "Suono",
+    "fullscreen": "Schermo intero",
+    "controlsLabel": "Controlli timer",
+    "resetDone": "Timer azzerato",
+    "lockedNotice": "Bloccato. Tieni premuto in basso per sbloccare.",
+    "unlockedNotice": "Sbloccato",
+    "shareConfig": "Condividi configurazione",
+    "sharedOk": "Condiviso.",
+    "copiedUrl": "Link copiato.",
+    "errorNotice": "Si è verificato un errore imprevisto.",
+    "errorReset": "Ripristina impostazioni",
+    "helpIntro": "Luce di Scena trasforma telefono o tablet in un semaforo da palco ad alto contrasto: verde, giallo e rosso con extra tempo (+MM:SS).",
+    "helpThresholds": "Imposta totale, giallo e rosso in Soglie. Le icone geometriche aiutano a distinguere ogni fase.",
+    "helpLock": "Tocca Blocca per evitare tocchi accidentali. Tieni premuto 0,8 s (o Maiusc+L) per sbloccare.",
+    "helpWake": "Usa solo Wake Lock mentre scorre, senza audio silenzioso.",
+    "helpKeys": "Tasti: Spazio avvia/pausa, R azzera, L blocca (Maiusc+L sblocca), F intero, ? guida, Ctrl+S / ⌘S salva.",
+    "helpPrivacy": "Dati solo locali, senza account né invii, utilizzabile offline.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "multiInstance": "Su iPhone/iPad puoi salvare più copie separate. Su Android le scorciatoie condividono in genere le impostazioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "otherApps": "Altre app di TaiOne ↗",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "appName": "Сценический маяк",
+    "stateReady": "ГОТОВО",
+    "stateGreen": "В ГРАФИКЕ",
+    "stateAmber": "ПОРА ЗАВЕРШАТЬ",
+    "stateRed": "ЛИМИТ",
+    "stateOvertime": "ПРЕВЫШЕНИЕ",
+    "statePaused": "ПАУЗА",
+    "start": "Старт",
+    "pause": "Пауза",
+    "resume": "Продолжить",
+    "reset": "Сброс",
+    "undo": "Отменить",
+    "lock": "Заблокировать",
+    "holdUnlock": "Удерживайте для разблокировки",
+    "settings": "Пороги",
+    "settingsTitle": "Пороги и сигналы",
+    "presets": "Шаблоны",
+    "presetHint": "Шаблоны сразу задают жёлтый и красный пороги.",
+    "customThresholds": "Три порога",
+    "totalLabel": "Всего (зелёный)",
+    "amberLabel": "Жёлтый (остаток)",
+    "redLabel": "Красный (остаток)",
+    "thresholdHint": "Минимум 10 с. Жёлтый меньше общего; красный ≤ жёлтого (0:00 = время вышло).",
+    "thresholdClamped": "Значения приведены к порядку: Всего > Жёлтый ≥ Красный.",
+    "cueOptions": "Оповещения и экран",
+    "chimeOption": "Мягкий звон на жёлтом и красном",
+    "testChime": "Проверить звук",
+    "chimeCaveat": "Главный сигнал — свет. Беззвучный режим может заглушить звон.",
+    "wakeOption": "Не гасить экран во время отсчёта",
+    "wakeUnsupported": "Браузер не поддерживает Wake Lock; проверьте автоблокировку.",
+    "wakeStatusActive": "Экран удерживается включённым.",
+    "wakeStatusDenied": "Wake Lock недоступен (экономия заряда или ограничения).",
+    "wakeStatusIdle": "Включается автоматически во время работы таймера.",
+    "pulseOption": "Мягкое мигание при превышении",
+    "elapsedOption": "Показывать прошедшее время",
+    "elapsedShort": "Прошло",
+    "awakeOn": "Не гаснет",
+    "chimeOn": "Звон",
+    "fullscreen": "Полный экран",
+    "controlsLabel": "Управление таймером",
+    "resetDone": "Таймер сброшен",
+    "lockedNotice": "Заблокировано. Удерживайте кнопку внизу для снятия.",
+    "unlockedNotice": "Разблокировано",
+    "shareConfig": "Поделиться настройками",
+    "sharedOk": "Отправлено.",
+    "copiedUrl": "Ссылка скопирована.",
+    "errorNotice": "Произошла непредвиденная ошибка.",
+    "errorReset": "Сбросить настройки",
+    "helpIntro": "Сценический маяк превращает телефон или планшет в контрастный сигнал для выступлений: зелёный, жёлтый и красный (+MM:SS при превышении).",
+    "helpThresholds": "Настройте пороги в меню. Геометрические значки помогают различать этапы издалека.",
+    "helpLock": "Заблокируйте экран от случайных нажатий. Удерживайте 0,8 с (или Shift+L) для разблокировки.",
+    "helpWake": "Использует только Wake Lock во время отсчёта, без скрытого беззвучного аудио.",
+    "helpKeys": "Клавиши: Пробел старт/пауза, R сброс, L блокировка (Shift+L снять), F полный экран, ? справка, Ctrl+S / ⌘S сохранить.",
+    "helpPrivacy": "Все настройки хранятся только на устройстве. Без аккаунта, без отправки и работает офлайн.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "multiInstance": "На iPhone/iPad можно добавить несколько отдельных копий. На Android ярлыки обычно делят общие настройки.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "otherApps": "Другие приложения TaiOne ↗",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appName": "Sahne Işığı",
+    "stateReady": "HAZIR",
+    "stateGreen": "ZAMANINDA",
+    "stateAmber": "TOPARLA",
+    "stateRed": "SÜRE SINIRI",
+    "stateOvertime": "SÜRE AŞILDI",
+    "statePaused": "DURAKLATILDI",
+    "start": "Başlat",
+    "pause": "Duraklat",
+    "resume": "Sürdür",
+    "reset": "Sıfırla",
+    "undo": "Geri al",
+    "lock": "Kilitle",
+    "holdUnlock": "Açmak için basılı tutun",
+    "settings": "Eşikler",
+    "settingsTitle": "Eşikler ve uyarılar",
+    "presets": "Hazır ayarlar",
+    "presetHint": "Hazır ayarlar sarı ve kırmızı eşikleri de dengeler.",
+    "customThresholds": "Üç aşamalı eşik",
+    "totalLabel": "Toplam (yeşil)",
+    "amberLabel": "Sarı kalan süre",
+    "redLabel": "Kırmızı kalan süre",
+    "thresholdHint": "En az 10 sn. Sarı toplamdan küçük; kırmızı ≤ sarı (0:00 = süre bitti).",
+    "thresholdClamped": "Eşikler geçerli sıraya (Toplam > Sarı ≥ Kırmızı) çekildi.",
+    "cueOptions": "Uyarı ve ekran",
+    "chimeOption": "Sarı ve kırmızıda yumuşak zil",
+    "testChime": "Sesi dene",
+    "chimeCaveat": "Görsel ışık önceliklidir. Sessiz veya rahatsız etme modu sesi kapatabilir.",
+    "wakeOption": "Sayaç çalışırken ekranı açık tut",
+    "wakeUnsupported": "Bu tarayıcı Wake Lock desteklemiyor.",
+    "wakeStatusActive": "Ekran açık tutuluyor.",
+    "wakeStatusDenied": "Wake Lock kullanılamıyor (güç tasarrufu veya kısıtlama).",
+    "wakeStatusIdle": "Sayaç başlayınca otomatik etkinleşir.",
+    "pulseOption": "Süre aşımında yumuşak nabız",
+    "elapsedOption": "Geçen süreyi de göster",
+    "elapsedShort": "Geçen",
+    "awakeOn": "Açık",
+    "chimeOn": "Zil",
+    "fullscreen": "Tam ekran",
+    "controlsLabel": "Sayaç denetimleri",
+    "resetDone": "Sayaç sıfırlandı",
+    "lockedNotice": "Kilitli. Açmak için alttaki düğmeye basılı tutun.",
+    "unlockedNotice": "Kilit açıldı",
+    "shareConfig": "Mevcut ayarı paylaş",
+    "sharedOk": "Paylaşıldı.",
+    "copiedUrl": "Bağlantı kopyalandı.",
+    "errorNotice": "Beklenmeyen bir hata oluştu.",
+    "errorReset": "Ayarları sıfırla",
+    "helpIntro": "Sahne Işığı, telefon veya tableti konuşmalar için yüksek kontrastlı bir işaret lambasına dönüştürür: yeşil, sarı ve kırmızı (+MM:SS aşım).",
+    "helpThresholds": "Eşikler menüsünden toplam, sarı ve kırmızı süreleri ayarlayın. Geometrik simgeler her aşamayı kolayca ayırt ettirir.",
+    "helpLock": "Yanlış dokunmaları önlemek için kilitleyin. Açmak için 0,8 sn basılı tutun (veya Shift+L).",
+    "helpWake": "Yalnızca sayaç çalışırken Wake Lock kullanır; sessiz ses hilesi kullanmaz.",
+    "helpKeys": "Kısayollar: Boşluk başlat/duraklat, R sıfırla, L kilitle (Shift+L aç), F tam ekran, ? yardım, Ctrl+S / ⌘S kaydet.",
+    "helpPrivacy": "Tüm ayarlar yalnızca cihazınızda kalır; hesap gerekmez, çevrimdışı çalışır.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "multiInstance": "iPhone/iPad’de birden fazla ayrı kopya ekleyebilirsiniz. Android kısayolları genellikle aynı ayarları paylaşır.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "otherApps": "TaiOne’ın diğer uygulamaları ↗",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "appName": "إشارة المنصة",
+    "stateReady": "جاهز",
+    "stateGreen": "في الوقت",
+    "stateAmber": "اقترب الوقت",
+    "stateRed": "حدّ الوقت",
+    "stateOvertime": "تجاوز الوقت",
+    "statePaused": "متوقف",
+    "start": "بدء",
+    "pause": "إيقاف",
+    "resume": "متابعة",
+    "reset": "إعادة",
+    "undo": "تراجع",
+    "lock": "قفل",
+    "holdUnlock": "اضغط مطولًا لفتح القفل",
+    "settings": "الحدود",
+    "settingsTitle": "الحدود والتنبيهات",
+    "presets": "إعدادات جاهزة",
+    "presetHint": "تضبط الإعدادات الجاهزة حدي الأصفر والأحمر تلقائيًا.",
+    "customThresholds": "ثلاث مراحل زمنية",
+    "totalLabel": "الإجمالي (أخضر)",
+    "amberLabel": "المتبقي للأصفر",
+    "redLabel": "المتبقي للأحمر",
+    "thresholdHint": "الحد الأدنى 10 ثوانٍ. الأصفر أقل من الإجمالي والأحمر أقل من أو يساوي الأصفر.",
+    "thresholdClamped": "تم تعديل الحدود للحفاظ على الترتيب الصحيح.",
+    "cueOptions": "التنبيهات والعرض",
+    "chimeOption": "نغمة لطيفة عند الأصفر والأحمر",
+    "testChime": "تجربة النغمة",
+    "chimeCaveat": "الإضاءة المرئية هي الأساس؛ الوضع الصامت قد يكتم النغمة.",
+    "wakeOption": "إبقاء الشاشة مضاءة أثناء العد",
+    "wakeUnsupported": "المتصفح لا يدعم ميزة إبقاء الشاشة مضاءة.",
+    "wakeStatusActive": "تم تفعيل إبقاء الشاشة مضاءة.",
+    "wakeStatusDenied": "تعذّر تفعيل إبقاء الشاشة مضاءة.",
+    "wakeStatusIdle": "تُفعَّل تلقائيًا أثناء تشغيل المؤقت.",
+    "pulseOption": "نبض خفيف عند تجاوز الوقت",
+    "elapsedOption": "إظهار الوقت المنقضي",
+    "elapsedShort": "المنقضي",
+    "awakeOn": "مضاءة",
+    "chimeOn": "نغمة",
+    "fullscreen": "ملء الشاشة",
+    "controlsLabel": "أدوات التحكم بالمؤقت",
+    "resetDone": "تمت إعادة المؤقت",
+    "lockedNotice": "تم القفل. اضغط مطولًا بالأسفل للفتح.",
+    "unlockedNotice": "تم فتح القفل",
+    "shareConfig": "مشاركة إعدادات الوقت",
+    "sharedOk": "تمت المشاركة.",
+    "copiedUrl": "تم نسخ رابط الإعداد.",
+    "errorNotice": "حدث خطأ غير متوقع.",
+    "errorReset": "إعادة الإعدادات",
+    "helpIntro": "تحوّل إشارة المنصة هاتفك أو جهازك اللوحي إلى مصباح إشارة عالي التباين للعروض: أخضر ثم أصفر ثم أحمر مع الوقت الإضافي (+MM:SS).",
+    "helpThresholds": "اضبط الإجمالي والأصفر والأحمر من الحدود. الرموز الهندسية تميّز كل مرحلة بوضوح.",
+    "helpLock": "اضغط قفل لتفادي اللمس الخطأ، واضغط مطولًا 0.8 ثانية (أو Shift+L) للفتح.",
+    "helpWake": "يستخدم Wake Lock فقط أثناء العد دون أي صوت صامت في الخلفية.",
+    "helpKeys": "الاختصارات: Space بدء/إيقاف، R إعادة، L قفل، F ملء الشاشة، ? مساعدة، Ctrl+S حفظ.",
+    "helpPrivacy": "تبقى الإعدادات على جهازك فقط دون حساب أو إرسال، ويعمل دون إنترنت.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "multiInstance": "في iPhone وiPad يمكنك إضافة أكثر من نسخة بإعدادات مستقلة.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "otherApps": "تطبيقات أخرى من TaiOne ↗",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appName": "मंच संकेत",
+    "stateReady": "तैयार",
+    "stateGreen": "समय पर",
+    "stateAmber": "समाप्त होने वाला",
+    "stateRed": "समय सीमा",
+    "stateOvertime": "समय अधिक",
+    "statePaused": "रुका हुआ",
+    "start": "शुरू",
+    "pause": "रोकें",
+    "resume": "जारी रखें",
+    "reset": "रीसेट",
+    "undo": "पूर्ववत",
+    "lock": "लॉक",
+    "holdUnlock": "अनलॉक करने को दबाए रखें",
+    "settings": "सीमाएँ",
+    "settingsTitle": "सीमाएँ व संकेत",
+    "presets": "त्वरित सेटिंग",
+    "presetHint": "त्वरित विकल्प पीली व लाल सीमाएँ भी सेट करते हैं।",
+    "customThresholds": "तीन चरण की सीमाएँ",
+    "totalLabel": "कुल समय (हरा)",
+    "amberLabel": "पीला शेष समय",
+    "redLabel": "लाल शेष समय",
+    "thresholdHint": "न्यूनतम 10 सेकंड। पीला कुल से कम; लाल ≤ पीला (0:00 = समाप्त)।",
+    "thresholdClamped": "मान्य क्रम (कुल > पीला ≥ लाल) के लिए समय समायोजित किया गया।",
+    "cueOptions": "ध्वनि व स्क्रीन",
+    "chimeOption": "पीले व लाल पर हल्की घंटी",
+    "testChime": "ध्वनि सुनें",
+    "chimeCaveat": "दृश्य प्रकाश मुख्य है; साइलेंट मोड में आवाज़ बंद रह सकती है।",
+    "wakeOption": "चलते समय स्क्रीन जगाए रखें",
+    "wakeUnsupported": "इस ब्राउज़र में Wake Lock उपलब्ध नहीं है।",
+    "wakeStatusActive": "स्क्रीन जगी हुई है (Wake Lock)।",
+    "wakeStatusDenied": "पावर सेविंग या प्रतिबंध से Wake Lock बंद है।",
+    "wakeStatusIdle": "टाइमर शुरू होने पर स्वतः सक्रिय होता है।",
+    "pulseOption": "समय अधिक होने पर हल्का स्पंदन",
+    "elapsedOption": "बीता हुआ समय भी दिखाएँ",
+    "elapsedShort": "बीता",
+    "awakeOn": "सक्रिय",
+    "chimeOn": "घंटी",
+    "fullscreen": "पूर्ण स्क्रीन",
+    "controlsLabel": "टाइमर नियंत्रण",
+    "resetDone": "टाइमर रीसेट हुआ",
+    "lockedNotice": "लॉक है। खोलने को नीचे दबाए रखें।",
+    "unlockedNotice": "अनलॉक हुआ",
+    "shareConfig": "वर्तमान सेटिंग साझा करें",
+    "sharedOk": "साझा किया गया।",
+    "copiedUrl": "लिंक कॉपी हुआ।",
+    "errorNotice": "कुछ अनपेक्षित हुआ।",
+    "errorReset": "सेटिंग रीसेट करें",
+    "helpIntro": "मंच संकेत फ़ोन या टैबलेट को भाषण व वाद-विवाद के लिए स्पष्ट हरी-पीली-लाल बत्ती में बदलता है।",
+    "helpThresholds": "सीमाएँ मेनू से कुल, पीला और लाल समय चुनें; आकृति चिह्न भी प्रत्येक चरण दर्शाते हैं।",
+    "helpLock": "गलत स्पर्श से बचने के लिए लॉक करें; 0.8 सेकंड दबाए रखकर या Shift+L से खोलें।",
+    "helpWake": "केवल चलते समय Wake Lock प्रयोग होता है, कोई मूक ऑडियो नहीं।",
+    "helpKeys": "शॉर्टकट: Space शुरू/रोकें, R रीसेट, L लॉक, F पूर्ण स्क्रीन, ? सहायता, Ctrl+S सहेजें।",
+    "helpPrivacy": "सभी सेटिंग केवल डिवाइस पर रहती हैं; बिना खाते के ऑफ़लाइन काम करता है।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "multiInstance": "iPhone/iPad पर अलग-अलग सेटिंग के साथ कई प्रतियाँ जोड़ सकते हैं।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "otherApps": "TaiOne के अन्य ऐप ↗",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appName": "মঞ্চ সংকেত",
+    "stateReady": "প্রস্তুত",
+    "stateGreen": "ঠিক সময়ে",
+    "stateAmber": "শেষের দিকে",
+    "stateRed": "সময়সীমা",
+    "stateOvertime": "অতিরিক্ত সময়",
+    "statePaused": "বিরতি",
+    "start": "শুরু",
+    "pause": "বিরতি",
+    "resume": "চালান",
+    "reset": "রিসেট",
+    "undo": "ফিরিয়ে আনুন",
+    "lock": "লক",
+    "holdUnlock": "খুলতে চেপে ধরুন",
+    "settings": "সীমা",
+    "settingsTitle": "সময়সীমা ও সংকেত",
+    "presets": "দ্রুত সেট",
+    "presetHint": "দ্রুত সেট হলুদ ও লাল সীমাও সাজিয়ে দেয়।",
+    "customThresholds": "তিন ধাপের সীমা",
+    "totalLabel": "মোট সময় (সবুজ)",
+    "amberLabel": "হলুদ বাকি সময়",
+    "redLabel": "লাল বাকি সময়",
+    "thresholdHint": "কমপক্ষে ১০ সেকেন্ড। হলুদ মোট সময়ের কম; লাল ≤ হলুদ (০:০০ = শেষ)।",
+    "thresholdClamped": "সঠিক ক্রমে (মোট > হলুদ ≥ লাল) মান সমন্বয় করা হয়েছে।",
+    "cueOptions": "সংকেত ও পর্দা",
+    "chimeOption": "হলুদ ও লালে মৃদু ঘণ্টা",
+    "testChime": "শব্দ শুনুন",
+    "chimeCaveat": "আলোর সংকেতই প্রধান; সাইলেন্ট মোডে শব্দ বন্ধ থাকতে পারে।",
+    "wakeOption": "চলার সময় পর্দা চালু রাখুন",
+    "wakeUnsupported": "এই ব্রাউজার Wake Lock সমর্থন করে না।",
+    "wakeStatusActive": "পর্দা চালু আছে (Wake Lock)।",
+    "wakeStatusDenied": "ব্যাটারি সেভার বা সীমাবদ্ধতায় বন্ধ।",
+    "wakeStatusIdle": "টাইমার শুরু হলে স্বয়ংক্রিয়ভাবে চালু হয়।",
+    "pulseOption": "অতিরিক্ত সময়ে মৃদু ঝলক",
+    "elapsedOption": "অতিবাহিত সময় দেখান",
+    "elapsedShort": "গত",
+    "awakeOn": "চালু",
+    "chimeOn": "ঘণ্টা",
+    "fullscreen": "পূর্ণ পর্দা",
+    "controlsLabel": "টাইমার নিয়ন্ত্রণ",
+    "resetDone": "টাইমার রিসেট হয়েছে",
+    "lockedNotice": "লক করা। খুলতে নিচে চেপে ধরুন।",
+    "unlockedNotice": "লক খোলা হয়েছে",
+    "shareConfig": "বর্তমান সেটিং শেয়ার করুন",
+    "sharedOk": "শেয়ার হয়েছে।",
+    "copiedUrl": "লিংক কপি হয়েছে।",
+    "errorNotice": "অপ্রত্যাশিত ত্রুটি ঘটেছে।",
+    "errorReset": "সেটিং রিসেট করুন",
+    "helpIntro": "মঞ্চ সংকেত আপনার ফোন বা ট্যাবলেটকে বক্তৃতার জন্য স্পষ্ট সবুজ-হলুদ-লাল আলোয় পরিণত করে।",
+    "helpThresholds": "সীমা মেনু থেকে মোট, হলুদ ও লাল সময় সাজান। চিহ্নগুলো দূর থেকেও চেনা সহজ করে।",
+    "helpLock": "ভুল স্পর্শ আটকাতে লক করুন; ০.৮ সেকেন্ড চেপে ধরুন বা Shift+L চাপুন।",
+    "helpWake": "শুধু চলার সময় Wake Lock ব্যবহার হয়, কোনো নীরব অডিও নয়।",
+    "helpKeys": "শর্টকাট: Space শুরু/বিরতি, R রিসেট, L লক, F পূর্ণ পর্দা, ? সহায়তা, Ctrl+S সংরক্ষণ।",
+    "helpPrivacy": "সব সেটিং শুধু আপনার ডিভাইসে থাকে; অফলাইনে চলে।",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "multiInstance": "iPhone/iPad-এ আলাদা সেটিংসহ একাধিক কপি যোগ করা যায়।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "otherApps": "TaiOne-এর আরও অ্যাপ ↗",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appName": "Lampu Panggung",
+    "stateReady": "SIAP",
+    "stateGreen": "SESUAI JADWAL",
+    "stateAmber": "HAMPIR HABIS",
+    "stateRed": "BATAS WAKTU",
+    "stateOvertime": "LEWAT WAKTU",
+    "statePaused": "JEDA",
+    "start": "Mulai",
+    "pause": "Jeda",
+    "resume": "Lanjut",
+    "reset": "Reset",
+    "undo": "Urungkan",
+    "lock": "Kunci",
+    "holdUnlock": "Tahan untuk membuka",
+    "settings": "Ambang",
+    "settingsTitle": "Ambang & peringatan",
+    "presets": "Preset cepat",
+    "presetHint": "Preset otomatis mengatur batas kuning dan merah.",
+    "customThresholds": "Tiga batas waktu",
+    "totalLabel": "Total (hijau)",
+    "amberLabel": "Sisa untuk kuning",
+    "redLabel": "Sisa untuk merah",
+    "thresholdHint": "Minimal 10 dtk. Kuning < total; merah ≤ kuning (0:00 = habis).",
+    "thresholdClamped": "Batas disesuaikan agar urutannya valid (Total > Kuning ≥ Merah).",
+    "cueOptions": "Peringatan & layar",
+    "chimeOption": "Lonceng lembut saat kuning & merah",
+    "testChime": "Coba suara",
+    "chimeCaveat": "Lampu visual adalah utama. Mode senyap dapat membisukan lonceng.",
+    "wakeOption": "Jaga layar tetap menyala saat berjalan",
+    "wakeUnsupported": "Browser ini tidak mendukung Wake Lock.",
+    "wakeStatusActive": "Layar dijaga tetap menyala.",
+    "wakeStatusDenied": "Wake Lock tidak tersedia (hemat baterai/pembatasan).",
+    "wakeStatusIdle": "Aktif otomatis saat timer berjalan.",
+    "pulseOption": "Denyut lembut saat lewat waktu",
+    "elapsedOption": "Tampilkan waktu berjalan",
+    "elapsedShort": "Berjalan",
+    "awakeOn": "Aktif",
+    "chimeOn": "Lonceng",
+    "fullscreen": "Layar penuh",
+    "controlsLabel": "Kontrol timer",
+    "resetDone": "Timer direset",
+    "lockedNotice": "Terkunci. Tahan tombol di bawah untuk membuka.",
+    "unlockedNotice": "Kunci dibuka",
+    "shareConfig": "Bagikan pengaturan saat ini",
+    "sharedOk": "Dibagikan.",
+    "copiedUrl": "Tautan disalin.",
+    "errorNotice": "Terjadi kesalahan tak terduga.",
+    "errorReset": "Reset pengaturan",
+    "helpIntro": "Lampu Panggung mengubah ponsel atau tablet menjadi lampu isyarat kontras tinggi: hijau, kuning, dan merah (+MM:SS saat lewat waktu).",
+    "helpThresholds": "Atur total, kuning, dan merah di Ambang. Ikon geometris memudahkan pembedaan dari jauh.",
+    "helpLock": "Kunci untuk mencegah sentuhan tak sengaja. Tahan 0,8 dtk (atau Shift+L) untuk membuka.",
+    "helpWake": "Hanya memakai Wake Lock saat berjalan, tanpa audio senyap.",
+    "helpKeys": "Pintasan: Spasi mulai/jeda, R reset, L kunci, F layar penuh, ? bantuan, Ctrl+S simpan.",
+    "helpPrivacy": "Pengaturan disimpan lokal saja, tanpa akun, dan bekerja offline.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "multiInstance": "Di iPhone/iPad Anda dapat menambah beberapa salinan terpisah.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "otherApps": "Lihat aplikasi TaiOne lainnya ↗",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appName": "Đèn Sân Khấu",
+    "stateReady": "SẴN SÀNG",
+    "stateGreen": "ĐÚNG TIẾN ĐỘ",
+    "stateAmber": "SẮP HẾT GIỜ",
+    "stateRed": "ĐẾN GIỚI HẠN",
+    "stateOvertime": "QUÁ GIỜ",
+    "statePaused": "TẠM DỪNG",
+    "start": "Bắt đầu",
+    "pause": "Tạm dừng",
+    "resume": "Tiếp tục",
+    "reset": "Đặt lại",
+    "undo": "Hoàn tác",
+    "lock": "Khóa",
+    "holdUnlock": "Giữ để mở khóa",
+    "settings": "Mốc giờ",
+    "settingsTitle": "Mốc thời gian & báo hiệu",
+    "presets": "Chọn nhanh",
+    "presetHint": "Các mẫu sẵn cũng cân chỉnh mốc vàng và đỏ.",
+    "customThresholds": "Ba mốc thời gian",
+    "totalLabel": "Tổng (xanh)",
+    "amberLabel": "Còn lại báo vàng",
+    "redLabel": "Còn lại báo đỏ",
+    "thresholdHint": "Tối thiểu 10 giây. Vàng < tổng; đỏ ≤ vàng (0:00 = hết giờ).",
+    "thresholdClamped": "Đã tự điều chỉnh để giữ đúng thứ tự (Tổng > Vàng ≥ Đỏ).",
+    "cueOptions": "Cảnh báo & màn hình",
+    "chimeOption": "Chuông nhẹ khi chuyển vàng & đỏ",
+    "testChime": "Nghe thử",
+    "chimeCaveat": "Đèn màu là chính. Chế độ im lặng có thể tắt tiếng chuông.",
+    "wakeOption": "Giữ màn hình sáng khi đang đếm",
+    "wakeUnsupported": "Trình duyệt này không hỗ trợ Wake Lock.",
+    "wakeStatusActive": "Đang giữ màn hình sáng.",
+    "wakeStatusDenied": "Không bật được Wake Lock (tiết kiệm pin/hạn chế).",
+    "wakeStatusIdle": "Tự bật khi bộ đếm đang chạy.",
+    "pulseOption": "Nhấp nháy nhẹ khi quá giờ",
+    "elapsedOption": "Hiện thêm thời gian đã trôi qua",
+    "elapsedShort": "Đã qua",
+    "awakeOn": "Giữ sáng",
+    "chimeOn": "Chuông",
+    "fullscreen": "Toàn màn hình",
+    "controlsLabel": "Điều khiển bộ đếm",
+    "resetDone": "Đã đặt lại bộ đếm",
+    "lockedNotice": "Đã khóa. Giữ nút bên dưới để mở khóa.",
+    "unlockedNotice": "Đã mở khóa",
+    "shareConfig": "Chia sẻ thiết lập hiện tại",
+    "sharedOk": "Đã chia sẻ.",
+    "copiedUrl": "Đã sao chép liên kết.",
+    "errorNotice": "Đã xảy ra lỗi không mong muốn.",
+    "errorReset": "Đặt lại cài đặt",
+    "helpIntro": "Đèn Sân Khấu biến điện thoại/máy tính bảng thành bảng đèn tương phản cao: xanh, vàng rồi đỏ (+MM:SS khi quá giờ).",
+    "helpThresholds": "Chỉnh tổng, vàng và đỏ trong Mốc giờ. Biểu tượng hình học giúp nhận biết dễ dàng.",
+    "helpLock": "Khóa để tránh chạm nhầm. Giữ 0,8 giây (hoặc Shift+L) để mở.",
+    "helpWake": "Chỉ dùng Wake Lock khi đang chạy, không dùng âm thanh im lặng.",
+    "helpKeys": "Phím tắt: Space bắt đầu/dừng, R đặt lại, L khóa, F toàn màn hình, ? hướng dẫn, Ctrl+S lưu.",
+    "helpPrivacy": "Cài đặt chỉ lưu trên thiết bị, không cần tài khoản, chạy ngoại tuyến.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "multiInstance": "Trên iPhone/iPad bạn có thể thêm nhiều bản riêng biệt.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "otherApps": "Khám phá thêm ứng dụng của TaiOne ↗",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "appName": "ไฟสัญญาณเวที",
+    "stateReady": "พร้อม",
+    "stateGreen": "ตามเวลา",
+    "stateAmber": "ใกล้หมดเวลา",
+    "stateRed": "ถึงกำหนด",
+    "stateOvertime": "เกินเวลา",
+    "statePaused": "หยุดชั่วคราว",
+    "start": "เริ่ม",
+    "pause": "พัก",
+    "resume": "ต่อ",
+    "reset": "รีเซ็ต",
+    "undo": "เลิกทำ",
+    "lock": "ล็อก",
+    "holdUnlock": "กดค้างเพื่อปลดล็อก",
+    "settings": "เกณฑ์เวลา",
+    "settingsTitle": "เกณฑ์เวลาและเสียงเตือน",
+    "presets": "ค่าสำเร็จรูป",
+    "presetHint": "ค่าสำเร็จรูปช่วยตั้งเวลาเหลืองและแดงให้เหมาะสม",
+    "customThresholds": "เกณฑ์สามระดับ",
+    "totalLabel": "เวลารวม (เขียว)",
+    "amberLabel": "เหลือเท่าไรเปลี่ยนเหลือง",
+    "redLabel": "เหลือเท่าไรเปลี่ยนแดง",
+    "thresholdHint": "อย่างน้อย 10 วินาที เหลืองน้อยกว่าเวลารวม แดงไม่เกินเหลือง (0:00 = หมดเวลา)",
+    "thresholdClamped": "ปรับค่าให้อัตโนมัติตามลำดับที่ถูกต้อง (รวม > เหลือง ≥ แดง)",
+    "cueOptions": "การแจ้งเตือนและหน้าจอ",
+    "chimeOption": "เสียงกระดิ่งเบา ๆ เมื่อเปลี่ยนเหลือง/แดง",
+    "testChime": "ลองฟังเสียง",
+    "chimeCaveat": "ไฟสัญญาณเป็นหลัก โหมดเงียบอาจปิดเสียงกระดิ่ง",
+    "wakeOption": "เปิดหน้าจอค้างไว้ระหว่างจับเวลา",
+    "wakeUnsupported": "เบราว์เซอร์นี้ไม่รองรับ Wake Lock",
+    "wakeStatusActive": "เปิดป้องกันหน้าจอดับแล้ว",
+    "wakeStatusDenied": "ใช้งาน Wake Lock ไม่ได้ในขณะนี้",
+    "wakeStatusIdle": "เปิดอัตโนมัติเมื่อเริ่มจับเวลา",
+    "pulseOption": "กระพริบเบา ๆ เมื่อเกินเวลา",
+    "elapsedOption": "แสดงเวลาที่ผ่านไป",
+    "elapsedShort": "ผ่านไป",
+    "awakeOn": "ไม่ดับ",
+    "chimeOn": "กระดิ่ง",
+    "fullscreen": "เต็มจอ",
+    "controlsLabel": "ปุ่มควบคุมตัวจับเวลา",
+    "resetDone": "รีเซ็ตแล้ว",
+    "lockedNotice": "ล็อกอยู่ กดค้างปุ่มด้านล่างเพื่อปลดล็อก",
+    "unlockedNotice": "ปลดล็อกแล้ว",
+    "shareConfig": "แชร์การตั้งค่าปัจจุบัน",
+    "sharedOk": "แชร์แล้ว",
+    "copiedUrl": "คัดลอกลิงก์แล้ว",
+    "errorNotice": "เกิดข้อผิดพลาดที่ไม่คาดคิด",
+    "errorReset": "รีเซ็ตการตั้งค่า",
+    "helpIntro": "ไฟสัญญาณเวทีเปลี่ยนมือถือหรือแท็บเล็ตเป็นป้ายไฟตัดสีชัดเจน: เขียว เหลือง และแดงพร้อมเวลาเกิน (+MM:SS)",
+    "helpThresholds": "ตั้งเวลารวม เหลือง และแดงได้ที่เกณฑ์เวลา สัญลักษณ์รูปทรงช่วยให้แยกแยะได้ง่าย",
+    "helpLock": "กดล็อกเพื่อป้องกันการแตะโดน กดค้าง 0.8 วินาที (หรือ Shift+L) เพื่อปลดล็อก",
+    "helpWake": "ใช้ Wake Lock เฉพาะตอนจับเวลา ไม่ใช้เสียงเงียบกันจอดับ",
+    "helpKeys": "คีย์ลัด: Space เริ่ม/พัก, R รีเซ็ต, L ล็อก, F เต็มจอ, ? วิธีใช้, Ctrl+S บันทึก",
+    "helpPrivacy": "การตั้งค่าเก็บไว้ในเครื่องเท่านั้น ไม่ต้องล็อกอิน ใช้ออฟไลน์ได้",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "multiInstance": "บน iPhone/iPad สามารถเพิ่มหลายไอคอนแยกการตั้งค่าได้",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "otherApps": "ดูแอปอื่น ๆ ของ TaiOne ↗",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const STORAGE_KEY = 'stage-cue.state.v1';
+const LANG_KEY = 'stage-cue.language';
+const DEFAULT_SETTINGS = Object.freeze({
+  totalSec: 300,
+  yellowSec: 60,
+  redSec: 0,
+  chime: false,
+  wakeLock: true,
+  pulse: true,
+  showElapsed: false
+});
+
+const el = id => document.getElementById(id);
+const language = el('language');
+const helpDialog = el('helpDialog');
+const settingsDialog = el('settingsDialog');
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try {
+  choice = choice || matchLanguage(localStorage.getItem(LANG_KEY));
+} catch {}
+
+// Top-level variable read by site.js canApplyUpdate()
+let cuePhase = 'idle'; // 'idle' | 'running' | 'paused'
+
+let settings = { ...DEFAULT_SETTINGS };
+let startedAtEpoch = 0;
+let elapsedBeforePauseMs = 0;
+let locked = false;
+let chimeArmedAmber = true;
+let chimeArmedRed = true;
+let chimeArmedZero = true;
+let lastRenderedCue = 'standby';
+let tickTimer = null;
+let toastTimer = null;
+let undoSnapshot = null;
+let wakeSentinel = null;
+let wakeState = 'idle'; // 'idle' | 'active' | 'unsupported' | 'denied'
+let audioCtx = null;
+let audioSuspendTimer = null;
+let holdRaf = null;
+let holdStart = 0;
+let holdingUnlock = false;
+let ephemFromHash = false;
+const HOLD_DURATION_MS = 800;
+
+const THEME_COLORS = {
+  standby: '#181e1b',
+  green: '#0c5435',
+  amber: '#e0a008',
+  red: '#a92017',
+  overtime: '#a92017'
+};
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function t(key) {
+  const dict = messages[currentLang()] || messages.en;
+  return dict[key] ?? messages.en[key] ?? key;
+}
+
+function clampInt(val, min, max, fallback) {
+  const n = Math.floor(Number(val));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function normalizeThresholds(raw) {
+  const totalSec = clampInt(raw.totalSec, 10, 10800, DEFAULT_SETTINGS.totalSec);
+  const yellowSec = clampInt(raw.yellowSec, 0, totalSec - 1, Math.min(DEFAULT_SETTINGS.yellowSec, totalSec - 1));
+  const redSec = clampInt(raw.redSec, 0, yellowSec, Math.min(DEFAULT_SETTINGS.redSec, yellowSec));
+  return { totalSec, yellowSec, redSec };
+}
+
+function normalizeSettings(raw) {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS };
+  const thresholds = normalizeThresholds(raw);
+  return {
+    ...thresholds,
+    chime: typeof raw.chime === 'boolean' ? raw.chime : DEFAULT_SETTINGS.chime,
+    wakeLock: typeof raw.wakeLock === 'boolean' ? raw.wakeLock : DEFAULT_SETTINGS.wakeLock,
+    pulse: typeof raw.pulse === 'boolean' ? raw.pulse : DEFAULT_SETTINGS.pulse,
+    showElapsed: typeof raw.showElapsed === 'boolean' ? raw.showElapsed : DEFAULT_SETTINGS.showElapsed
+  };
+}
+
+function parseHashPreset() {
+  const hash = location.hash ? location.hash.slice(1) : '';
+  if (!hash) return null;
+  const params = new URLSearchParams(hash);
+  if (!params.has('t') && !params.has('y') && !params.has('r')) return null;
+  const totalRaw = params.has('t') ? Number(params.get('t')) : DEFAULT_SETTINGS.totalSec;
+  if (!Number.isFinite(totalRaw) || totalRaw < 10) return null;
+  const totalSec = clampInt(totalRaw, 10, 10800, DEFAULT_SETTINGS.totalSec);
+  const yellowRaw = params.has('y') ? Number(params.get('y')) : Math.min(60, totalSec - 1);
+  const yellowSec = clampInt(yellowRaw, 0, totalSec - 1, Math.min(60, totalSec - 1));
+  const redRaw = params.has('r') ? Number(params.get('r')) : 0;
+  const redSec = clampInt(redRaw, 0, yellowSec, 0);
+  const chime = params.has('c') ? params.get('c') === '1' : settings.chime;
+  return { totalSec, yellowSec, redSec, chime };
+}
+
+function saveState() {
+  try {
+    const payload = {
+      schemaVersion: 1,
+      settings: ephemFromHash ? loadSavedSettingsOnly() : settings,
+      run: {
+        phase: cuePhase,
+        startedAtEpoch: cuePhase === 'running' ? startedAtEpoch : 0,
+        elapsedBeforePauseMs,
+        chimeArmedAmber,
+        chimeArmedRed,
+        chimeArmedZero
+      }
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch {}
+}
+
+function loadSavedSettingsOnly() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && parsed.settings) {
+      return normalizeSettings(parsed.settings);
+    }
+  } catch {}
+  return { ...DEFAULT_SETTINGS };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return;
+    settings = normalizeSettings(parsed.settings);
+    const run = parsed.run;
+    if (run && typeof run === 'object') {
+      const phase = run.phase === 'running' || run.phase === 'paused' ? run.phase : 'idle';
+      const elapsed = Number(run.elapsedBeforePauseMs);
+      const started = Number(run.startedAtEpoch);
+      if (phase === 'paused' && Number.isFinite(elapsed) && elapsed >= 0) {
+        cuePhase = 'paused';
+        elapsedBeforePauseMs = elapsed;
+        startedAtEpoch = 0;
+      } else if (phase === 'running' && Number.isFinite(started) && started > 0 && Number.isFinite(elapsed) && elapsed >= 0) {
+        const now = Date.now();
+        // Guard against wildly corrupt future timestamps
+        if (started <= now + 60000) {
+          cuePhase = 'running';
+          startedAtEpoch = Math.min(started, now);
+          elapsedBeforePauseMs = elapsed;
+        }
+      }
+      chimeArmedAmber = run.chimeArmedAmber !== false;
+      chimeArmedRed = run.chimeArmedRed !== false;
+      chimeArmedZero = run.chimeArmedZero !== false;
+    }
+  } catch {
+    settings = { ...DEFAULT_SETTINGS };
+    cuePhase = 'idle';
+    startedAtEpoch = 0;
+    elapsedBeforePauseMs = 0;
+  }
+}
+
+function formatClock(totalSeconds) {
+  const sec = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const pad = n => String(n).padStart(2, '0');
+  if (h > 0) return h + ':' + pad(m) + ':' + pad(s);
+  return pad(m) + ':' + pad(s);
+}
+
+function formatCompact(totalSeconds) {
+  const sec = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const pad = n => String(n).padStart(2, '0');
+  if (h > 0) return h + ':' + pad(m) + ':' + pad(s);
+  return m + ':' + pad(s);
+}
+
+function currentElapsedMs() {
+  if (cuePhase === 'running') {
+    return elapsedBeforePauseMs + Math.max(0, Date.now() - startedAtEpoch);
+  }
+  return elapsedBeforePauseMs;
+}
+
+function evaluateCue(elapsedMs) {
+  if (cuePhase === 'idle' && elapsedMs === 0) {
+    return { cue: 'standby', stateKey: 'stateReady', remainingSec: settings.totalSec, isOvertime: false };
+  }
+  const totalMs = settings.totalSec * 1000;
+  const remainingMs = totalMs - elapsedMs;
+  if (remainingMs <= 0) {
+    const overSec = Math.floor(Math.abs(remainingMs) / 1000);
+    return { cue: 'overtime', stateKey: 'stateOvertime', remainingSec: -overSec, isOvertime: true };
+  }
+  const remCeilSec = Math.ceil(remainingMs / 1000);
+  if (remCeilSec <= settings.redSec) {
+    return { cue: 'red', stateKey: 'stateRed', remainingSec: remCeilSec, isOvertime: false };
+  }
+  if (remCeilSec <= settings.yellowSec) {
+    return { cue: 'amber', stateKey: 'stateAmber', remainingSec: remCeilSec, isOvertime: false };
+  }
+  return { cue: 'green', stateKey: 'stateGreen', remainingSec: remCeilSec, isOvertime: false };
+}
+
+function showToast(message, withUndo = false) {
+  const toast = el('toast');
+  el('toastText').textContent = message;
+  el('undoBtn').hidden = !withUndo;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+    undoSnapshot = null;
+  }, withUndo ? 5000 : 1900);
+}
+
+// Web Audio API gentle chime — zero silent/keep-alive audio!
+function ensureAudioContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx || audioCtx.state === 'closed') {
+    try {
+      audioCtx = new Ctx();
+    } catch {
+      return null;
+    }
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function scheduleAudioSuspend(delayMs) {
+  clearTimeout(audioSuspendTimer);
+  audioSuspendTimer = setTimeout(() => {
+    if (audioCtx && audioCtx.state === 'running') {
+      audioCtx.suspend().catch(() => {});
+    }
+  }, delayMs);
+}
+
+function playBellTone(ctx, startOffset, freq, gainPeak, duration) {
+  const now = ctx.currentTime + startOffset;
+  const osc = ctx.createOscillator();
+  const harmonic = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const hGain = ctx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, now);
+  harmonic.type = 'triangle';
+  harmonic.frequency.setValueAtTime(freq * 2, now);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(gainPeak, now + 0.018);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  hGain.gain.setValueAtTime(gainPeak * 0.16, now);
+  hGain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.55);
+
+  osc.connect(gain);
+  harmonic.connect(hGain);
+  hGain.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  harmonic.start(now);
+  osc.stop(now + duration + 0.04);
+  harmonic.stop(now + duration + 0.04);
+}
+
+function playChime(kind) {
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+  try {
+    if (kind === 'amber') {
+      playBellTone(ctx, 0, 523.25, 0.22, 0.85); // Soft C5 bell
+      scheduleAudioSuspend(1200);
+    } else if (kind === 'red' || kind === 'overtime') {
+      playBellTone(ctx, 0, 659.25, 0.24, 0.72); // Soft E5
+      playBellTone(ctx, 0.30, 523.25, 0.26, 0.95); // Resolving C5
+      scheduleAudioSuspend(1600);
+    }
+  } catch {}
+}
+
+function closeAudioContext() {
+  clearTimeout(audioSuspendTimer);
+  if (audioCtx && audioCtx.state !== 'closed') {
+    const ref = audioCtx;
+    audioCtx = null;
+    ref.close().catch(() => {});
+  }
+}
+
+// Screen Wake Lock API (never uses silent audio fallback)
+function renderWakeStatus() {
+  const badge = el('awakeIndicator');
+  const note = el('wakeStatusText');
+  const active = wakeState === 'active' && Boolean(wakeSentinel);
+  badge.hidden = !active;
+  if (!('wakeLock' in navigator)) {
+    note.textContent = t('wakeUnsupported');
+  } else if (active) {
+    note.textContent = t('wakeStatusActive');
+  } else if (wakeState === 'denied') {
+    note.textContent = t('wakeStatusDenied');
+  } else {
+    note.textContent = t('wakeStatusIdle');
+  }
+}
+
+async function releaseWakeLock() {
+  if (wakeSentinel) {
+    const old = wakeSentinel;
+    wakeSentinel = null;
+    try { await old.release(); } catch {}
+  }
+  if (wakeState === 'active') wakeState = 'idle';
+  renderWakeStatus();
+}
+
+async function syncWakeLock() {
+  const needed = cuePhase === 'running' && settings.wakeLock && document.visibilityState === 'visible';
+  if (!('wakeLock' in navigator)) {
+    wakeState = 'unsupported';
+    renderWakeStatus();
+    return;
+  }
+  if (!needed) {
+    await releaseWakeLock();
+    return;
+  }
+  if (wakeSentinel) {
+    renderWakeStatus();
+    return;
+  }
+  try {
+    const sentinel = await navigator.wakeLock.request('screen');
+    // Re-check in case user paused while awaiting request
+    if (cuePhase !== 'running' || !settings.wakeLock || document.visibilityState !== 'visible') {
+      await sentinel.release().catch(() => {});
+      return;
+    }
+    wakeSentinel = sentinel;
+    wakeState = 'active';
+    sentinel.addEventListener('release', () => {
+      if (wakeSentinel === sentinel) {
+        wakeSentinel = null;
+        if (wakeState === 'active') wakeState = 'idle';
+        renderWakeStatus();
+      }
+    });
+  } catch {
+    wakeSentinel = null;
+    wakeState = 'denied';
+  }
+  renderWakeStatus();
+}
+
+function updateZoneBars() {
+  const total = settings.totalSec;
+  const gSec = Math.max(0, total - settings.yellowSec);
+  const ySec = Math.max(0, settings.yellowSec - settings.redSec);
+  const rSec = Math.max(0, settings.redSec);
+  el('zoneGreen').style.flexGrow = String(gSec);
+  el('zoneAmber').style.flexGrow = String(ySec);
+  el('zoneRed').style.flexGrow = String(rSec);
+  el('zoneAmber').hidden = ySec === 0;
+  el('zoneRed').hidden = rSec === 0;
+}
+
+function renderSettingsControls() {
+  el('totalMin').value = String(Math.floor(settings.totalSec / 60));
+  el('totalSec').value = String(settings.totalSec % 60);
+  el('yellowMin').value = String(Math.floor(settings.yellowSec / 60));
+  el('yellowSec').value = String(settings.yellowSec % 60);
+  el('redMin').value = String(Math.floor(settings.redSec / 60));
+  el('redSec').value = String(settings.redSec % 60);
+  el('chimeToggle').checked = settings.chime;
+  el('wakeToggle').checked = settings.wakeLock;
+  el('pulseToggle').checked = settings.pulse;
+  el('showElapsedToggle').checked = settings.showElapsed;
+  el('soundIndicator').hidden = !settings.chime;
+
+  const sig = settings.totalSec + ',' + settings.yellowSec + ',' + settings.redSec;
+  for (const chip of document.querySelectorAll('.preset-chip')) {
+    chip.setAttribute('aria-pressed', String(chip.dataset.preset === sig));
+  }
+  el('thresholdSummary').textContent =
+    formatCompact(settings.totalSec) + ' · ' +
+    formatCompact(settings.yellowSec) + ' · ' +
+    formatCompact(settings.redSec);
+  updateZoneBars();
+  renderWakeStatus();
+}
+
+function renderDisplay() {
+  const elapsedMs = currentElapsedMs();
+  const { cue, stateKey, remainingSec, isOvertime } = evaluateCue(elapsedMs);
+
+  // Trigger soft audio cue exactly once per threshold crossing while running
+  if (cuePhase === 'running' && settings.chime) {
+    const remMs = settings.totalSec * 1000 - elapsedMs;
+    if (chimeArmedAmber && settings.yellowSec > settings.redSec && remMs <= settings.yellowSec * 1000 && remMs > settings.redSec * 1000) {
+      chimeArmedAmber = false;
+      playChime('amber');
+      saveState();
+    }
+    if (chimeArmedRed && settings.redSec > 0 && remMs <= settings.redSec * 1000 && remMs > 0) {
+      chimeArmedRed = false;
+      playChime('red');
+      saveState();
+    }
+    if (chimeArmedZero && remMs <= 0) {
+      chimeArmedAmber = false;
+      chimeArmedRed = false;
+      chimeArmedZero = false;
+      playChime('overtime');
+      saveState();
+    }
+  }
+
+  const text = isOvertime
+    ? '+' + formatClock(Math.abs(remainingSec))
+    : formatClock(remainingSec);
+
+  const readout = el('display');
+  if (readout.textContent !== text) {
+    readout.textContent = text;
+    readout.classList.toggle('is-long', text.length >= 7);
+  }
+
+  const statusText = cuePhase === 'paused' ? t('statePaused') + ' · ' + t(stateKey) : t(stateKey);
+  if (el('statusLabel').textContent !== statusText) {
+    el('statusLabel').textContent = statusText;
+  }
+
+  document.body.dataset.phase = cuePhase;
+  document.body.dataset.cue = cue;
+  document.body.dataset.pulse = settings.pulse ? 'on' : 'off';
+  document.body.dataset.locked = locked ? 'true' : 'false';
+  document.documentElement.dataset.cue = cue;
+
+  const theme = THEME_COLORS[cue] || THEME_COLORS.standby;
+  const metaTheme = el('themeColor');
+  if (metaTheme && metaTheme.content !== theme) metaTheme.content = theme;
+
+  const progressPct = Math.max(0, Math.min(100, (elapsedMs / (settings.totalSec * 1000)) * 100));
+  el('progressMarker').style.left = 'clamp(3px, ' + progressPct.toFixed(2) + '%, calc(100% - 3px))';
+
+  const sub = el('subReadout');
+  if (settings.showElapsed && (cuePhase !== 'idle' || elapsedMs > 0)) {
+    sub.hidden = false;
+    sub.textContent = t('elapsedShort') + ' ' + formatClock(elapsedMs / 1000);
+  } else {
+    sub.hidden = true;
+  }
+
+  const running = cuePhase === 'running';
+  el('playIcon').hidden = running;
+  el('pauseIcon').hidden = !running;
+  el('toggleLabel').textContent = running ? t('pause') : (cuePhase === 'paused' ? t('resume') : t('start'));
+  el('resetBtn').disabled = cuePhase === 'idle' && elapsedMs === 0;
+  el('controls').hidden = locked;
+  el('unlockBtn').hidden = !locked;
+
+  if (lastRenderedCue !== cue) {
+    lastRenderedCue = cue;
+  }
+  updatePageTitle(text, cue);
+}
+
+function updatePageTitle(clockText, cue) {
+  const base = t('appName');
+  document.title = cue === 'standby' ? base : clockText + ' — ' + base;
+}
+
+function startTicker() {
+  stopTicker();
+  tickTimer = setInterval(renderDisplay, 200);
+}
+
+function stopTicker() {
+  if (tickTimer !== null) {
+    clearInterval(tickTimer);
+    tickTimer = null;
+  }
+}
+
+function resetChimeArms() {
+  const remMs = settings.totalSec * 1000 - currentElapsedMs();
+  chimeArmedAmber = remMs > settings.yellowSec * 1000;
+  chimeArmedRed = remMs > settings.redSec * 1000;
+  chimeArmedZero = remMs > 0;
+}
+
+function startTimer() {
+  if (settings.chime) ensureAudioContext();
+  if (cuePhase === 'idle') {
+    elapsedBeforePauseMs = 0;
+    resetChimeArms();
+  }
+  startedAtEpoch = Date.now();
+  cuePhase = 'running';
+  startTicker();
+  saveState();
+  renderDisplay();
+  syncWakeLock();
+}
+
+function pauseTimer() {
+  if (cuePhase !== 'running') return;
+  elapsedBeforePauseMs = currentElapsedMs();
+  startedAtEpoch = 0;
+  cuePhase = 'paused';
+  stopTicker();
+  saveState();
+  renderDisplay();
+  syncWakeLock();
+}
+
+function toggleRun() {
+  if (locked) return;
+  if (cuePhase === 'running') pauseTimer();
+  else startTimer();
+}
+
+function resetTimer() {
+  if (locked) return;
+  const elapsed = currentElapsedMs();
+  if (cuePhase === 'idle' && elapsed === 0) return;
+  undoSnapshot = {
+    phase: cuePhase,
+    startedAtEpoch,
+    elapsedBeforePauseMs,
+    elapsedAtSnapshot: elapsed,
+    chimeArmedAmber,
+    chimeArmedRed,
+    chimeArmedZero
+  };
+  cuePhase = 'idle';
+  startedAtEpoch = 0;
+  elapsedBeforePauseMs = 0;
+  chimeArmedAmber = true;
+  chimeArmedRed = true;
+  chimeArmedZero = true;
+  stopTicker();
+  saveState();
+  renderDisplay();
+  syncWakeLock();
+  showToast(t('resetDone'), true);
+}
+
+function undoReset() {
+  if (!undoSnapshot) return;
+  const snap = undoSnapshot;
+  undoSnapshot = null;
+  clearTimeout(toastTimer);
+  el('toast').hidden = true;
+  cuePhase = snap.phase;
+  chimeArmedAmber = snap.chimeArmedAmber;
+  chimeArmedRed = snap.chimeArmedRed;
+  chimeArmedZero = snap.chimeArmedZero;
+  if (snap.phase === 'running') {
+    elapsedBeforePauseMs = snap.elapsedAtSnapshot;
+    startedAtEpoch = Date.now();
+    startTicker();
+  } else {
+    elapsedBeforePauseMs = snap.elapsedBeforePauseMs;
+    startedAtEpoch = 0;
+  }
+  saveState();
+  renderDisplay();
+  syncWakeLock();
+}
+
+function setLocked(next) {
+  locked = Boolean(next);
+  cancelHoldUnlock();
+  renderDisplay();
+  if (locked) {
+    el('unlockBtn').focus({ preventScroll: true });
+    showToast(t('lockedNotice'), false);
+  } else {
+    el('lockBtn').focus({ preventScroll: true });
+    showToast(t('unlockedNotice'), false);
+  }
+}
+
+function cancelHoldUnlock() {
+  holdingUnlock = false;
+  if (holdRaf !== null) {
+    cancelAnimationFrame(holdRaf);
+    holdRaf = null;
+  }
+  el('unlockFill').style.width = '0%';
+}
+
+function beginHoldUnlock() {
+  if (!locked || holdingUnlock) return;
+  holdingUnlock = true;
+  holdStart = performance.now();
+  const step = now => {
+    if (!holdingUnlock || !locked) {
+      cancelHoldUnlock();
+      return;
+    }
+    const pct = Math.min(100, ((now - holdStart) / HOLD_DURATION_MS) * 100);
+    el('unlockFill').style.width = pct.toFixed(1) + '%';
+    if (pct >= 100) {
+      setLocked(false);
+      return;
+    }
+    holdRaf = requestAnimationFrame(step);
+  };
+  holdRaf = requestAnimationFrame(step);
+}
+
+function applyThresholdsFromInputs(changedField) {
+  const rawTotal = clampInt(el('totalMin').value, 0, 180, 0) * 60 + clampInt(el('totalSec').value, 0, 59, 0);
+  const rawYellow = clampInt(el('yellowMin').value, 0, 179, 0) * 60 + clampInt(el('yellowSec').value, 0, 59, 0);
+  const rawRed = clampInt(el('redMin').value, 0, 179, 0) * 60 + clampInt(el('redSec').value, 0, 59, 0);
+
+  let totalSec = Math.max(10, Math.min(10800, rawTotal || 10));
+  let yellowSec = rawYellow;
+  let redSec = rawRed;
+  let adjusted = false;
+
+  if (changedField === 'red' && redSec >= totalSec) {
+    redSec = totalSec - 1;
+    adjusted = true;
+  }
+  if (yellowSec >= totalSec) {
+    yellowSec = Math.max(0, totalSec - 1);
+    adjusted = true;
+  }
+  if (changedField === 'red' && redSec > yellowSec) {
+    yellowSec = Math.min(totalSec - 1, redSec);
+    adjusted = true;
+  } else if (redSec > yellowSec) {
+    redSec = yellowSec;
+    adjusted = true;
+  }
+
+  ephemFromHash = false;
+  settings = { ...settings, totalSec, yellowSec, redSec };
+  if (cuePhase === 'idle') resetChimeArms();
+  el('thresholdNotice').textContent = adjusted ? t('thresholdClamped') : t('thresholdHint');
+  renderSettingsControls();
+  saveState();
+  renderDisplay();
+}
+
+function applyPreset(str) {
+  const [tot, yel, red] = str.split(',').map(Number);
+  if (!Number.isFinite(tot)) return;
+  ephemFromHash = false;
+  settings = { ...settings, ...normalizeThresholds({ totalSec: tot, yellowSec: yel, redSec: red }) };
+  if (cuePhase === 'idle') resetChimeArms();
+  el('thresholdNotice').textContent = t('thresholdHint');
+  renderSettingsControls();
+  saveState();
+  renderDisplay();
+}
+
+function buildShareUrl() {
+  const base = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/stage-cue/'
+    : location.origin + location.pathname;
+  const params = new URLSearchParams({
+    t: String(settings.totalSec),
+    y: String(settings.yellowSec),
+    r: String(settings.redSec)
+  });
+  if (settings.chime) params.set('c', '1');
+  return base + '#' + params.toString();
+}
+
+async function shareSetup() {
+  const url = buildShareUrl();
+  const status = el('shareStatus');
+  status.hidden = false;
+  const text = t('appName') + ' · ' + formatCompact(settings.totalSec) + ' / ' +
+    formatCompact(settings.yellowSec) + ' / ' + formatCompact(settings.redSec);
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: t('appName'), text, url });
+      status.textContent = t('sharedOk');
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        status.hidden = true;
+        return;
+      }
+    }
+  }
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(url);
+      status.textContent = t('copiedUrl');
+      return;
+    }
+  } catch {}
+  status.textContent = url;
+}
+
+function translate() {
+  const code = currentLang();
+  const dict = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  language.options[0].textContent = dict.auto;
+  language.value = choice || 'auto';
+  el('version').textContent = RELEASE + ' · Beta';
+
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', dict[id]);
+  el('closeSettings').setAttribute('aria-label', dict.close);
+  el('fullscreenBtn').setAttribute('aria-label', dict.fullscreen);
+  el('fullscreenBtn').title = dict.fullscreen;
+  el('controls').setAttribute('aria-label', dict.controlsLabel);
+  el('unlockBtn').setAttribute('aria-label', dict.holdUnlock);
+
+  el('totalMin').setAttribute('aria-label', dict.totalLabel + ' (min)');
+  el('totalSec').setAttribute('aria-label', dict.totalLabel + ' (sec)');
+  el('yellowMin').setAttribute('aria-label', dict.amberLabel + ' (min)');
+  el('yellowSec').setAttribute('aria-label', dict.amberLabel + ' (sec)');
+  el('redMin').setAttribute('aria-label', dict.redLabel + ' (min)');
+  el('redSec').setAttribute('aria-label', dict.redLabel + ' (sec)');
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (dict[key] !== undefined) node.textContent = dict[key];
+  }
+
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'stage-cue', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  renderSettingsControls();
+  renderDisplay();
+}
+
+// Language setup
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(LANG_KEY, choice);
+    else localStorage.removeItem(LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+// Wire controls
+el('help').onclick = () => {
+  el('shareStatus').hidden = true;
+  helpDialog.showModal();
+};
+el('close').onclick = () => helpDialog.close();
+el('settingsBtn').onclick = () => {
+  el('thresholdNotice').textContent = t('thresholdHint');
+  renderSettingsControls();
+  settingsDialog.showModal();
+};
+el('closeSettings').onclick = () => settingsDialog.close();
+for (const dlg of [helpDialog, settingsDialog]) {
+  dlg.addEventListener('click', e => {
+    if (e.target === dlg) dlg.close();
+  });
+}
+el('toggleBtn').onclick = toggleRun;
+el('resetBtn').onclick = resetTimer;
+el('undoBtn').onclick = undoReset;
+el('lockBtn').onclick = () => setLocked(true);
+el('shareBtn').onclick = shareSetup;
+
+const fsBtn = el('fullscreenBtn');
+if (document.fullscreenEnabled) {
+  fsBtn.hidden = false;
+  fsBtn.onclick = () => {
+    try {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    } catch {}
+  };
+}
+
+// Long-press unlock (touch, mouse, keyboard accessible)
+const unlockBtn = el('unlockBtn');
+unlockBtn.addEventListener('pointerdown', e => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  beginHoldUnlock();
+});
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) {
+  unlockBtn.addEventListener(ev, cancelHoldUnlock);
+}
+unlockBtn.addEventListener('keydown', e => {
+  if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+    e.preventDefault();
+    beginHoldUnlock();
+  }
+});
+unlockBtn.addEventListener('keyup', e => {
+  if (e.key === ' ' || e.key === 'Enter') cancelHoldUnlock();
+});
+
+// Preset chips & threshold inputs
+for (const chip of document.querySelectorAll('.preset-chip')) {
+  chip.onclick = () => applyPreset(chip.dataset.preset);
+}
+for (const [id, field] of [
+  ['totalMin', 'total'], ['totalSec', 'total'],
+  ['yellowMin', 'yellow'], ['yellowSec', 'yellow'],
+  ['redMin', 'red'], ['redSec', 'red']
+]) {
+  el(id).addEventListener('change', () => applyThresholdsFromInputs(field));
+}
+
+el('chimeToggle').onchange = () => {
+  settings.chime = el('chimeToggle').checked;
+  if (settings.chime) ensureAudioContext();
+  el('soundIndicator').hidden = !settings.chime;
+  saveState();
+};
+el('testChimeBtn').onclick = () => playChime('red');
+el('wakeToggle').onchange = () => {
+  settings.wakeLock = el('wakeToggle').checked;
+  saveState();
+  syncWakeLock();
+};
+el('pulseToggle').onchange = () => {
+  settings.pulse = el('pulseToggle').checked;
+  saveState();
+  renderDisplay();
+};
+el('showElapsedToggle').onchange = () => {
+  settings.showElapsed = el('showElapsedToggle').checked;
+  saveState();
+  renderDisplay();
+};
+
+// Error escape hatch
+el('errorReset').onclick = () => {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {}
+  settings = { ...DEFAULT_SETTINGS };
+  cuePhase = 'idle';
+  startedAtEpoch = 0;
+  elapsedBeforePauseMs = 0;
+  locked = false;
+  stopTicker();
+  el('errorBanner').hidden = true;
+  renderSettingsControls();
+  renderDisplay();
+};
+window.addEventListener('error', () => {
+  el('errorBanner').hidden = false;
+});
+window.addEventListener('unhandledrejection', () => {
+  el('errorBanner').hidden = false;
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (helpDialog.open || settingsDialog.open) return;
+
+  if (locked) {
+    if (e.shiftKey && e.key.toLowerCase() === 'l') {
+      e.preventDefault();
+      setLocked(false);
+    }
+    return;
+  }
+  if (e.key === ' ') {
+    e.preventDefault();
+    toggleRun();
+  } else if (e.key.toLowerCase() === 'r') {
+    e.preventDefault();
+    resetTimer();
+  } else if (e.key.toLowerCase() === 'l') {
+    e.preventDefault();
+    setLocked(true);
+  } else if (e.key.toLowerCase() === 'f' && document.fullscreenEnabled) {
+    e.preventDefault();
+    fsBtn.click();
+  } else if (e.key === '?') {
+    e.preventDefault();
+    el('help').click();
+  }
+});
+
+// Visibility & cleanup
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    renderDisplay();
+    if (cuePhase === 'running') {
+      startTicker();
+      syncWakeLock();
+    }
+  } else {
+    stopTicker();
+    releaseWakeLock();
+  }
+});
+window.addEventListener('pagehide', () => {
+  stopTicker();
+  cancelHoldUnlock();
+  releaseWakeLock();
+  closeAudioContext();
+});
+window.addEventListener('pageshow', () => {
+  renderDisplay();
+  if (cuePhase === 'running') {
+    startTicker();
+    syncWakeLock();
+  }
+});
+
+// Boot
+loadState();
+const hashPreset = parseHashPreset();
+if (hashPreset) {
+  ephemFromHash = true;
+  settings = { ...settings, ...hashPreset };
+  if (cuePhase === 'idle') resetChimeArms();
+}
+translate();
+if (cuePhase === 'running') {
+  startTicker();
+  syncWakeLock();
+}
+</script>
+</body>
+</html>
