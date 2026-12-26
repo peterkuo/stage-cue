@@ -17,8 +17,8 @@ const messages = {
     "undo": "Undo",
     "lock": "Lock",
     "holdUnlock": "Hold to unlock",
-    "settings": "Thresholds",
-    "settingsTitle": "Thresholds & cues",
+    "settings": "Time & cues",
+    "settingsTitle": "Time & cues",
     "presets": "Presets",
     "presetHint": "Quick presets set balanced amber and red thresholds.",
     "customThresholds": "Three-stage thresholds",
@@ -86,7 +86,8 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "done": "Done"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -104,8 +105,8 @@ const messages = {
     "undo": "復原",
     "lock": "鎖定",
     "holdUnlock": "長按解鎖",
-    "settings": "門檻設定",
-    "settingsTitle": "門檻與提示設定",
+    "settings": "時間與燈號",
+    "settingsTitle": "時間與燈號設定",
     "presets": "常用預設",
     "presetHint": "點擊預設會同步套用合適的黃燈與紅燈門檻。",
     "customThresholds": "自訂三段門檻",
@@ -173,7 +174,8 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "done": "完成"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -191,8 +193,8 @@ const messages = {
     "undo": "撤销",
     "lock": "锁定",
     "holdUnlock": "长按解锁",
-    "settings": "阈值设置",
-    "settingsTitle": "阈值与提示设置",
+    "settings": "时间与灯号",
+    "settingsTitle": "时间与灯号设置",
     "presets": "常用预设",
     "presetHint": "点击预设会同步套用合适的黄灯与红灯阈值。",
     "customThresholds": "自定义三段阈值",
@@ -260,7 +262,8 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "done": "完成"
   },
   "ja": {
     "name": "日本語",
@@ -278,8 +281,8 @@ const messages = {
     "undo": "元に戻す",
     "lock": "ロック",
     "holdUnlock": "長押しで解除",
-    "settings": "しきい値",
-    "settingsTitle": "しきい値と通知",
+    "settings": "時間と合図",
+    "settingsTitle": "時間と合図の設定",
     "presets": "プリセット",
     "presetHint": "プリセットを選ぶと黄・赤の基準も自動で設定されます。",
     "customThresholds": "3段階のしきい値",
@@ -347,7 +350,8 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "done": "完了"
   },
   "ko": {
     "name": "한국어",
@@ -365,8 +369,8 @@ const messages = {
     "undo": "실행 취소",
     "lock": "잠금",
     "holdUnlock": "길게 눌러 잠금 해제",
-    "settings": "기준 설정",
-    "settingsTitle": "기준 및 알림 설정",
+    "settings": "시간·신호",
+    "settingsTitle": "시간 및 신호 설정",
     "presets": "빠른 설정",
     "presetHint": "빠른 설정을 선택하면 황색·적색 기준도 함께 맞춰집니다.",
     "customThresholds": "3단계 기준 시간",
@@ -434,7 +438,8 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "done": "완료"
   },
   "es": {
     "name": "Español",
@@ -452,8 +457,8 @@ const messages = {
     "undo": "Deshacer",
     "lock": "Bloquear",
     "holdUnlock": "Mantén para desbloquear",
-    "settings": "Umbrales",
-    "settingsTitle": "Umbrales y avisos",
+    "settings": "Tiempo",
+    "settingsTitle": "Tiempo y avisos",
     "presets": "Ajustes rápidos",
     "presetHint": "Los ajustes rápidos configuran límites equilibrados de ámbar y rojo.",
     "customThresholds": "Tres umbrales",
@@ -521,7 +526,8 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "done": "Listo"
   },
   "pt": {
     "name": "Português",
@@ -539,8 +545,8 @@ const messages = {
     "undo": "Desfazer",
     "lock": "Bloquear",
     "holdUnlock": "Segure para desbloquear",
-    "settings": "Limites",
-    "settingsTitle": "Limites e alertas",
+    "settings": "Tempo",
+    "settingsTitle": "Tempo e alertas",
     "presets": "Predefinições",
     "presetHint": "As predefinições também ajustam alertas âmbar e vermelho.",
     "customThresholds": "Três estágios",
@@ -608,7 +614,8 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "done": "Concluir"
   },
   "fr": {
     "name": "Français",
@@ -626,8 +633,8 @@ const messages = {
     "undo": "Annuler",
     "lock": "Verrouiller",
     "holdUnlock": "Maintenir pour déverrouiller",
-    "settings": "Seuils",
-    "settingsTitle": "Seuils et alertes",
+    "settings": "Durée",
+    "settingsTitle": "Durée et signaux",
     "presets": "Préréglages",
     "presetHint": "Les préréglages règlent aussi les seuils orange et rouge.",
     "customThresholds": "Trois seuils",
@@ -695,7 +702,8 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "done": "Terminé"
   },
   "de": {
     "name": "Deutsch",
@@ -713,8 +721,8 @@ const messages = {
     "undo": "Rückgängig",
     "lock": "Sperren",
     "holdUnlock": "Gedrückt halten",
-    "settings": "Schwellen",
-    "settingsTitle": "Schwellen & Hinweise",
+    "settings": "Zeit",
+    "settingsTitle": "Zeit & Signale",
     "presets": "Vorlagen",
     "presetHint": "Vorlagen setzen zugleich passende Gelb- und Rotwerte.",
     "customThresholds": "Drei Schwellenwerte",
@@ -782,7 +790,8 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "done": "Fertig"
   },
   "it": {
     "name": "Italiano",
@@ -800,8 +809,8 @@ const messages = {
     "undo": "Annulla",
     "lock": "Blocca",
     "holdUnlock": "Tieni premuto per sbloccare",
-    "settings": "Soglie",
-    "settingsTitle": "Soglie e avvisi",
+    "settings": "Tempo",
+    "settingsTitle": "Tempo e segnali",
     "presets": "Preimpostazioni",
     "presetHint": "Le preimpostazioni impostano anche le soglie giallo e rosso.",
     "customThresholds": "Tre soglie",
@@ -869,7 +878,8 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "done": "Fatto"
   },
   "ru": {
     "name": "Русский",
@@ -887,8 +897,8 @@ const messages = {
     "undo": "Отменить",
     "lock": "Заблокировать",
     "holdUnlock": "Удерживайте для разблокировки",
-    "settings": "Пороги",
-    "settingsTitle": "Пороги и сигналы",
+    "settings": "Время",
+    "settingsTitle": "Время и сигналы",
     "presets": "Шаблоны",
     "presetHint": "Шаблоны сразу задают жёлтый и красный пороги.",
     "customThresholds": "Три порога",
@@ -956,7 +966,8 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "done": "Готово"
   },
   "tr": {
     "name": "Türkçe",
@@ -974,8 +985,8 @@ const messages = {
     "undo": "Geri al",
     "lock": "Kilitle",
     "holdUnlock": "Açmak için basılı tutun",
-    "settings": "Eşikler",
-    "settingsTitle": "Eşikler ve uyarılar",
+    "settings": "Süre",
+    "settingsTitle": "Süre ve uyarılar",
     "presets": "Hazır ayarlar",
     "presetHint": "Hazır ayarlar sarı ve kırmızı eşikleri de dengeler.",
     "customThresholds": "Üç aşamalı eşik",
@@ -1043,7 +1054,8 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "done": "Tamam"
   },
   "ar": {
     "name": "العربية",
@@ -1061,8 +1073,8 @@ const messages = {
     "undo": "تراجع",
     "lock": "قفل",
     "holdUnlock": "اضغط مطولًا لفتح القفل",
-    "settings": "الحدود",
-    "settingsTitle": "الحدود والتنبيهات",
+    "settings": "الوقت",
+    "settingsTitle": "الوقت والإشارات",
     "presets": "إعدادات جاهزة",
     "presetHint": "تضبط الإعدادات الجاهزة حدي الأصفر والأحمر تلقائيًا.",
     "customThresholds": "ثلاث مراحل زمنية",
@@ -1130,7 +1142,8 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "done": "تم"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1148,8 +1161,8 @@ const messages = {
     "undo": "पूर्ववत",
     "lock": "लॉक",
     "holdUnlock": "अनलॉक करने को दबाए रखें",
-    "settings": "सीमाएँ",
-    "settingsTitle": "सीमाएँ व संकेत",
+    "settings": "समय",
+    "settingsTitle": "समय और संकेत",
     "presets": "त्वरित सेटिंग",
     "presetHint": "त्वरित विकल्प पीली व लाल सीमाएँ भी सेट करते हैं।",
     "customThresholds": "तीन चरण की सीमाएँ",
@@ -1217,7 +1230,8 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "done": "पूर्ण"
   },
   "bn": {
     "name": "বাংলা",
@@ -1235,8 +1249,8 @@ const messages = {
     "undo": "ফিরিয়ে আনুন",
     "lock": "লক",
     "holdUnlock": "খুলতে চেপে ধরুন",
-    "settings": "সীমা",
-    "settingsTitle": "সময়সীমা ও সংকেত",
+    "settings": "সময়",
+    "settingsTitle": "সময় ও সংকেত",
     "presets": "দ্রুত সেট",
     "presetHint": "দ্রুত সেট হলুদ ও লাল সীমাও সাজিয়ে দেয়।",
     "customThresholds": "তিন ধাপের সীমা",
@@ -1304,7 +1318,8 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "done": "সম্পন্ন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1322,8 +1337,8 @@ const messages = {
     "undo": "Urungkan",
     "lock": "Kunci",
     "holdUnlock": "Tahan untuk membuka",
-    "settings": "Ambang",
-    "settingsTitle": "Ambang & peringatan",
+    "settings": "Waktu",
+    "settingsTitle": "Waktu & sinyal",
     "presets": "Preset cepat",
     "presetHint": "Preset otomatis mengatur batas kuning dan merah.",
     "customThresholds": "Tiga batas waktu",
@@ -1391,7 +1406,8 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "done": "Selesai"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1409,8 +1425,8 @@ const messages = {
     "undo": "Hoàn tác",
     "lock": "Khóa",
     "holdUnlock": "Giữ để mở khóa",
-    "settings": "Mốc giờ",
-    "settingsTitle": "Mốc thời gian & báo hiệu",
+    "settings": "Thời gian",
+    "settingsTitle": "Thời gian & tín hiệu",
     "presets": "Chọn nhanh",
     "presetHint": "Các mẫu sẵn cũng cân chỉnh mốc vàng và đỏ.",
     "customThresholds": "Ba mốc thời gian",
@@ -1478,7 +1494,8 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "done": "Xong"
   },
   "th": {
     "name": "ไทย",
@@ -1496,8 +1513,8 @@ const messages = {
     "undo": "เลิกทำ",
     "lock": "ล็อก",
     "holdUnlock": "กดค้างเพื่อปลดล็อก",
-    "settings": "เกณฑ์เวลา",
-    "settingsTitle": "เกณฑ์เวลาและเสียงเตือน",
+    "settings": "เวลา",
+    "settingsTitle": "ตั้งเวลาและสัญญาณ",
     "presets": "ค่าสำเร็จรูป",
     "presetHint": "ค่าสำเร็จรูปช่วยตั้งเวลาเหลืองและแดงให้เหมาะสม",
     "customThresholds": "เกณฑ์สามระดับ",
@@ -1565,7 +1582,8 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "done": "เสร็จสิ้น"
   }
 };
 

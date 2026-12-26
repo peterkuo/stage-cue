@@ -53,7 +53,13 @@ node ../webapp-kit/tools/publish-app.mjs stage-cue --publish --queue
 - Google Search Console：尚未設定（需逐案確認驗證標籤）。
 
 ## 已測項目與結果、實機待測項目
-- 已測（全部 PASS）：
+- `v002` 評審修繕（2026-12-26，依 `docs/REVIEW.md` Top 3 與 4 項邊界漏洞）：
+  - 主介面減法：將 `#language` 移入 `#helpDialog` 頂部，移除手機直向頂列雙行折疊；將 `#settingsBtn` 與 `#settingsHeading` 18 語系文案改為直白的「時間與燈號（`Time & cues`）」。
+  - 縮短改時長路徑：未鎖定且非進行中時，點擊 `#display`（讀數）或 `#thresholdSummary` 可直接開啟 `#settingsDialog`；彈窗底部補齊「完成（`Done`）」鈕並於關閉時自動套用未離焦的數字輸入。
+  - 4 項狀態與 RTL 邊界修復：(1) 外部 `#t=&y=&r=` 分享連結啟動時強制重置 `cuePhase` 與已用時間，不再繼承舊存檔進度爆超時；(2) `.progress-shell` 加上 `dir="ltr"` 修正阿拉伯語 RTL 進度針反向問題；(3) 進行中修改門檻一律重算 `resetChimeArms()`，按 `Start` 或改門檻時清除殘留 `undoSnapshot` 與 `#toast`；(4) 分享連結僅隔離門檻預設，保留使用者調整 `chime`／`wakeLock`／`pulse`／`showElapsed` 偏好的儲存能力。
+  - 落實 R098：`#toast` 升級為 `popover="manual"` Top Layer Toast。
+  - 已重建 `offline.html`（`v002`）並通過全部自動化測試：`node --test tools/verify.mjs`（19/19 PASS）、`stability-lint.mjs stage-cue --strict`（0 error, 0 warn）、`stability-smoke.mjs stage-cue`（5/5 gates PASS）。
+- 既有基線已測（`v001`）：
   - `node --test tools/verify.mjs`：19/19 PASS（18 語系、單檔離線、快取資源、GoatCounter 隔離、歷史版本封存安全性、preview 白名單、無孤兒控件）。
   - `stability-lint.mjs stage-cue --strict`：PASS（0 error, 0 warn）。
   - `stability-smoke.mjs stage-cue`：PASS（5/5 gates：clean-load、corrupt-storage、3 viewports overflow、offline-mode、rapid-clicks）。

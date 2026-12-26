@@ -44,6 +44,8 @@ let holdRaf = null;
 let holdStart = 0;
 let holdingUnlock = false;
 let ephemFromHash = false;
+let chimeTouched = false;
+let lastThresholdField = 'total';
 const HOLD_DURATION_MS = 800;
 
 const THEME_COLORS = {
@@ -106,9 +108,20 @@ function parseHashPreset() {
 
 function saveState() {
   try {
+    let persistedSettings = settings;
+    if (ephemFromHash) {
+      const saved = loadSavedSettingsOnly();
+      persistedSettings = {
+        ...saved,
+        wakeLock: settings.wakeLock,
+        pulse: settings.pulse,
+        showElapsed: settings.showElapsed,
+        chime: chimeTouched ? settings.chime : saved.chime
+      };
+    }
     const payload = {
       schemaVersion: 1,
-      settings: ephemFromHash ? loadSavedSettingsOnly() : settings,
+      settings: persistedSettings,
       run: {
         phase: cuePhase,
         startedAtEpoch: cuePhase === 'running' ? startedAtEpoch : 0,
@@ -218,14 +231,32 @@ function evaluateCue(elapsedMs) {
   return { cue: 'green', stateKey: 'stateGreen', remainingSec: remCeilSec, isOvertime: false };
 }
 
+function hideToast() {
+  const toast = el('toast');
+  if (typeof toast.hidePopover === 'function') {
+    try { toast.hidePopover(); } catch {}
+  }
+  toast.hidden = true;
+}
+
+function clearUndoToast() {
+  if (!undoSnapshot) return;
+  undoSnapshot = null;
+  clearTimeout(toastTimer);
+  hideToast();
+}
+
 function showToast(message, withUndo = false) {
   const toast = el('toast');
   el('toastText').textContent = message;
   el('undoBtn').hidden = !withUndo;
   toast.hidden = false;
+  if (typeof toast.showPopover === 'function') {
+    try { toast.showPopover(); } catch {}
+  }
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
-    toast.hidden = true;
+    hideToast();
     undoSnapshot = null;
   }, withUndo ? 5000 : 1900);
 }
@@ -475,6 +506,21 @@ function renderDisplay() {
   }
 
   const running = cuePhase === 'running';
+  const canQuickEdit = !locked && !running;
+  readout.dataset.editable = canQuickEdit ? 'true' : 'false';
+  if (canQuickEdit) {
+    readout.setAttribute('role', 'button');
+    readout.setAttribute('tabindex', '0');
+    readout.setAttribute('aria-haspopup', 'dialog');
+    readout.setAttribute('aria-label', t('settingsTitle'));
+  } else {
+    readout.removeAttribute('role');
+    readout.removeAttribute('tabindex');
+    readout.removeAttribute('aria-haspopup');
+    readout.removeAttribute('aria-label');
+  }
+  el('thresholdSummary').disabled = !canQuickEdit;
+
   el('playIcon').hidden = running;
   el('pauseIcon').hidden = !running;
   el('toggleLabel').textContent = running ? t('pause') : (cuePhase === 'paused' ? t('resume') : t('start'));
@@ -513,6 +559,7 @@ function resetChimeArms() {
 }
 
 function startTimer() {
+  clearUndoToast();
   if (settings.chime) ensureAudioContext();
   if (cuePhase === 'idle') {
     elapsedBeforePauseMs = 0;
@@ -574,7 +621,7 @@ function undoReset() {
   const snap = undoSnapshot;
   undoSnapshot = null;
   clearTimeout(toastTimer);
-  el('toast').hidden = true;
+  hideToast();
   cuePhase = snap.phase;
   chimeArmedAmber = snap.chimeArmedAmber;
   chimeArmedRed = snap.chimeArmedRed;
@@ -660,9 +707,10 @@ function applyThresholdsFromInputs(changedField) {
     adjusted = true;
   }
 
+  clearUndoToast();
   ephemFromHash = false;
   settings = { ...settings, totalSec, yellowSec, redSec };
-  if (cuePhase === 'idle') resetChimeArms();
+  resetChimeArms();
   el('thresholdNotice').textContent = adjusted ? t('thresholdClamped') : t('thresholdHint');
   renderSettingsControls();
   saveState();
@@ -672,13 +720,23 @@ function applyThresholdsFromInputs(changedField) {
 function applyPreset(str) {
   const [tot, yel, red] = str.split(',').map(Number);
   if (!Number.isFinite(tot)) return;
+  clearUndoToast();
   ephemFromHash = false;
   settings = { ...settings, ...normalizeThresholds({ totalSec: tot, yellowSec: yel, redSec: red }) };
-  if (cuePhase === 'idle') resetChimeArms();
+  resetChimeArms();
   el('thresholdNotice').textContent = t('thresholdHint');
   renderSettingsControls();
   saveState();
   renderDisplay();
+}
+
+function syncPendingThresholdInputs() {
+  const rawTotal = clampInt(el('totalMin').value, 0, 180, 0) * 60 + clampInt(el('totalSec').value, 0, 59, 0);
+  const rawYellow = clampInt(el('yellowMin').value, 0, 179, 0) * 60 + clampInt(el('yellowSec').value, 0, 59, 0);
+  const rawRed = clampInt(el('redMin').value, 0, 179, 0) * 60 + clampInt(el('redSec').value, 0, 59, 0);
+  if (rawTotal !== settings.totalSec || rawYellow !== settings.yellowSec || rawRed !== settings.redSec) {
+    applyThresholdsFromInputs(lastThresholdField);
+  }
 }
 
 function buildShareUrl() {
@@ -781,18 +839,35 @@ window.addEventListener('languagechange', () => {
   if (!choice) translate();
 });
 
+function openSettingsDialog() {
+  if (locked) return;
+  el('thresholdNotice').textContent = t('thresholdHint');
+  renderSettingsControls();
+  settingsDialog.showModal();
+}
+
 // Wire controls
 el('help').onclick = () => {
   el('shareStatus').hidden = true;
   helpDialog.showModal();
 };
 el('close').onclick = () => helpDialog.close();
-el('settingsBtn').onclick = () => {
-  el('thresholdNotice').textContent = t('thresholdHint');
-  renderSettingsControls();
-  settingsDialog.showModal();
+el('settingsBtn').onclick = openSettingsDialog;
+el('thresholdSummary').onclick = () => {
+  if (!locked && cuePhase !== 'running') openSettingsDialog();
 };
+el('display').onclick = () => {
+  if (!locked && cuePhase !== 'running') openSettingsDialog();
+};
+el('display').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && !locked && cuePhase !== 'running') {
+    e.preventDefault();
+    openSettingsDialog();
+  }
+});
 el('closeSettings').onclick = () => settingsDialog.close();
+el('doneSettings').onclick = () => settingsDialog.close();
+settingsDialog.addEventListener('close', syncPendingThresholdInputs);
 for (const dlg of [helpDialog, settingsDialog]) {
   dlg.addEventListener('click', e => {
     if (e.target === dlg) dlg.close();
@@ -846,10 +921,15 @@ for (const [id, field] of [
   ['yellowMin', 'yellow'], ['yellowSec', 'yellow'],
   ['redMin', 'red'], ['redSec', 'red']
 ]) {
-  el(id).addEventListener('change', () => applyThresholdsFromInputs(field));
+  el(id).addEventListener('input', () => { lastThresholdField = field; });
+  el(id).addEventListener('change', () => {
+    lastThresholdField = field;
+    applyThresholdsFromInputs(field);
+  });
 }
 
 el('chimeToggle').onchange = () => {
+  chimeTouched = true;
   settings.chime = el('chimeToggle').checked;
   if (settings.chime) ensureAudioContext();
   el('soundIndicator').hidden = !settings.chime;
@@ -958,8 +1038,11 @@ loadState();
 const hashPreset = parseHashPreset();
 if (hashPreset) {
   ephemFromHash = true;
+  cuePhase = 'idle';
+  startedAtEpoch = 0;
+  elapsedBeforePauseMs = 0;
   settings = { ...settings, ...hashPreset };
-  if (cuePhase === 'idle') resetChimeArms();
+  resetChimeArms();
 }
 translate();
 if (cuePhase === 'running') {
